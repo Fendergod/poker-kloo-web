@@ -1277,7 +1277,8 @@ exitLeaderView = function() {
 <style>
   html, body, #root, #stage, #port-grid, #port-grid * { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
   html, body, #root, #stage { width: 100vw !important; height: 100% !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
-  html, body, #splash { background: #0b0704 url("Zastavka.png") center center / 100% 100% no-repeat !important; }
+  html:not(.ios-standalone), html:not(.ios-standalone) body, html:not(.ios-standalone) #splash { background: #000704 url("splash_port.png") center center / 100% 100% no-repeat !important; }
+html.ios-standalone, html.ios-standalone body, html.ios-standalone #splash { background: #000704 url("Zastavka.png") center center / 100% 100% no-repeat !important; }
   #splash img { opacity: 0 !important; }
   #splash-hint { position: fixed !important; left: 50% !important; transform: translateX(-50%) !important; top: auto !important; bottom: 1.8% !important; width: calc(100vw - 2 * clamp(48px, 6.8vh, 72px) - 6vw) !important; height: clamp(48px, 6.8vh, 72px) !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; line-height: 0.96 !important; letter-spacing: 0px !important; z-index: 920 !important; }
   #port-grid { gap: 0 !important; }
@@ -2344,6 +2345,28 @@ html:not(.ios-standalone) #rules-full-overlay {
       });
     }
   });
+})();
+</script>
+
+<script id="ios-v17-touch">
+(function() {
+  function doEnter(e) {
+    const sp = document.getElementById("splash");
+    if (!sp || sp.style.display === "none") return;
+    if (!sp.contains(e.target)) return;
+    if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { if (typeof stopMusic === "function") stopMusic(); } catch(err) {}
+    try { if (typeof splashVisible !== "undefined") splashVisible = false; } catch(err) {}
+    sp.style.setProperty("display", "none", "important");
+    const rt = document.getElementById("root");
+    if (rt) rt.style.setProperty("display", "block", "important");
+    if (typeof buildUI === "function") buildUI();
+    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
+  }
+  document.addEventListener("touchstart", doEnter, { capture: true, passive: false });
+  document.addEventListener("click", doEnter, true);
 })();
 </script>
 </body>
