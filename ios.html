@@ -2256,34 +2256,33 @@ html, body {
 }
 </style>
 
-<style id="ios-v10-master">
+<style id="ios-v11-clean">
 #sp-fs, #sp-fs-btn { display: none !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
 
-/* Когда открыто в обычном браузере (Safari / Viber), убираем отступ островка, чтобы игра занимала 100% окна */
-html:not(.ios-standalone) body,
-html:not(.ios-standalone) #splash,
-html:not(.ios-standalone) #root,
-html:not(.ios-standalone) #rules-full-overlay {
-  top: 0 !important;
-  height: 100dvh !important;
+/* В обычном Safari (не standalone) убираем лишний отступ островка, сохраняя все z-index эталона */
+html:not(.ios-standalone) #splash {
+  top: 0px !important;
+  height: 100% !important;
+  z-index: 900 !important;
 }
-@media screen and (orientation: landscape) {
-  html:not(.ios-standalone) #root {
-    width: 100vh !important;
-    left: 50% !important;
-  }
+html:not(.ios-standalone) #root {
+  top: 0px !important;
+  height: 100% !important;
+  z-index: 10 !important;
+}
+html:not(.ios-standalone) #rules-full-overlay {
+  top: 0px !important;
+  height: 100% !important;
 }
 </style>
-<script id="ios-v10-js">
+<script id="ios-v11-js">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) {
-    document.documentElement.classList.add("ios-standalone");
-  }
+  if (isStandalone) document.documentElement.classList.add("ios-standalone");
 
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
@@ -2320,6 +2319,7 @@ html:not(.ios-standalone) #rules-full-overlay {
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
+    if (typeof fitStage === "function") setTimeout(fitStage, 60);
   });
 })();
 </script>
