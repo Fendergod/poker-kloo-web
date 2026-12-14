@@ -2256,33 +2256,32 @@ html, body {
 }
 </style>
 
-<style id="ios-v11-clean">
+<style id="ios-v13-clean">
 #sp-fs, #sp-fs-btn { display: none !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
 
-/* В обычном Safari (не standalone) убираем лишний отступ островка, сохраняя все z-index эталона */
-html:not(.ios-standalone) #splash {
-  top: 0px !important;
-  height: 100% !important;
-  z-index: 900 !important;
-}
-html:not(.ios-standalone) #root {
-  top: 0px !important;
-  height: 100% !important;
-  z-index: 10 !important;
-}
+html:not(.ios-standalone) #splash,
+html:not(.ios-standalone) #root,
 html:not(.ios-standalone) #rules-full-overlay {
   top: 0px !important;
-  height: 100% !important;
+  height: 100dvh !important;
+}
+@media screen and (orientation: landscape) {
+  html:not(.ios-standalone) #root {
+    width: 100vh !important;
+    left: 50% !important;
+  }
 }
 </style>
-<script id="ios-v11-js">
+<script id="ios-v13-js">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) document.documentElement.classList.add("ios-standalone");
+  if (isStandalone) {
+    document.documentElement.classList.add("ios-standalone");
+  }
 
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
@@ -2316,71 +2315,16 @@ html:not(.ios-standalone) #rules-full-overlay {
   }
 
   window.addEventListener("DOMContentLoaded", () => {
+    if (!isStandalone) {
+      const spImg = document.getElementById("splash-img");
+      if (spImg) spImg.src = "splash_port.png";
+    }
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
-    if (typeof fitStage === "function") setTimeout(fitStage, 60);
+    if (typeof fitStage === "function") setTimeout(fitStage, 80);
   });
 })();
-</script>
-<style id="ios-v12-master">
-#sp-fs, #sp-fs-btn { display: none !important; }
-#modal-settings { z-index: 10050 !important; }
-#modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
-#lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
-#lbl-sum-yes { text-align: right !important; }
-#lbl-sum-no { text-align: left !important; }
-
-html:not(.ios-standalone),
-html:not(.ios-standalone) body {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  background: #000 !important;
-}
-html:not(.ios-standalone) #splash {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  z-index: 9999 !important;
-  pointer-events: auto !important;
-}
-html:not(.ios-standalone) #splash-img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: fill !important;
-}
-html:not(.ios-standalone) #sp-mute,
-html:not(.ios-standalone) #sp-gear,
-html:not(.ios-standalone) #splash-hint {
-  bottom: 2.2% !important;
-  z-index: 10010 !important;
-  pointer-events: auto !important;
-}
-html:not(.ios-standalone) #root,
-html:not(.ios-standalone) #rules-full-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  z-index: 100 !important;
-}
-</style>
-<script id="ios-v12-tap-fix">
-window.addEventListener("DOMContentLoaded", () => {
-  const sp = document.getElementById("splash");
-  if (sp) {
-    sp.addEventListener("touchend", (e) => {
-      if (e.target.closest("#sp-mute, #sp-gear, #sp-yt")) return;
-      if (typeof onSplashClick === "function") onSplashClick(e);
-    }, { passive: true });
-  }
-});
 </script>
 </body>
 </html>
