@@ -579,7 +579,7 @@ function stopMusic() { if (fadeInt) { clearInterval(fadeInt); fadeInt = null; } 
 function playFadeMusic(src) {
   stopMusic(); if (getCfg().muted) return;
   try {
-    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{ try { if(typeof setCfg==='function') setCfg({muted:true}); if(typeof syncSettingsUI==='function') syncSettingsUI(); } catch(e){} });
+    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{});
     fadeInt = setInterval(()=>{ if (!bgmAudio) return clearInterval(fadeInt); if (bgmAudio.volume < 0.85) bgmAudio.volume = Math.min(0.85, bgmAudio.volume + 0.05); else clearInterval(fadeInt); }, 60);
   } catch(e) {}
 }
@@ -1084,11 +1084,7 @@ onPortCellClick = function(r, p) {
   }, 290);
 };
 
-let _lastDblTs = 0;
 function onCellDblClick(r, c) {
-  const _now = Date.now();
-  if (_now - _lastDblTs < 280) return;
-  _lastDblTs = _now;
   clearTimeout(_portTapTimer);
   portKbdVis = false;
   const pk = document.getElementById("port-kbd-overlay");
@@ -2260,40 +2256,49 @@ html, body {
 }
 </style>
 
-<style id="univ-v3-css">
-#splash { z-index: 900 !important; }
-#sp-mute, #sp-gear, #sp-fs-btn { z-index: 950 !important; pointer-events: auto !important; }
-#modal-settings { z-index: 990 !important; }
+<style id="ios-v10-master">
+#sp-fs, #sp-fs-btn { display: none !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
-#sp-fs-btn {
-  position: absolute; top: 2.2%; right: 2.5%;
-  width: clamp(42px, 6vh, 60px); height: clamp(42px, 6vh, 60px);
-  background: rgba(15,15,15,0.78); border: 2.5px solid rgba(245,215,127,0.88);
-  border-radius: 12px; display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
+
+/* Когда открыто в обычном браузере (Safari / Viber), убираем отступ островка, чтобы игра занимала 100% окна */
+html:not(.ios-standalone) body,
+html:not(.ios-standalone) #splash,
+html:not(.ios-standalone) #root,
+html:not(.ios-standalone) #rules-full-overlay {
+  top: 0 !important;
+  height: 100dvh !important;
+}
+@media screen and (orientation: landscape) {
+  html:not(.ios-standalone) #root {
+    width: 100vh !important;
+    left: 50% !important;
+  }
 }
 </style>
-<script id="univ-v3-js">
+<script id="ios-v10-js">
 (function() {
-  const FORCED = "portrait";
-  const SHOW_FS = false;
+  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
+  if (isStandalone) {
+    document.documentElement.classList.add("ios-standalone");
+  }
+
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
-    c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = FORCED;
+    c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "portrait";
     localStorage.setItem("poker_cfg", JSON.stringify(c));
   } catch(e) {}
+
   if (typeof getCfg === "function") {
     const _g = getCfg;
-    getCfg = function() { const c = _g(); c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = FORCED; return c; };
+    getCfg = function() { const c = _g(); c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "portrait"; return c; };
   }
   if (typeof setCfg === "function") {
     const _s = setCfg;
-    setCfg = function(p) { if (p && typeof p === "object") { p.auto = true; p.autoNext = true; p.autoStep = true; p.orient = FORCED; } return _s(p); };
+    setCfg = function(p) { if (p && typeof p === "object") { p.auto = true; p.autoNext = true; p.autoStep = true; p.orient = "portrait"; } return _s(p); };
   }
-  if (screen.orientation && screen.orientation.lock) screen.orientation.lock(FORCED).catch(()=>{});
 
   function cleanSettings() {
     const box = document.querySelector("#modal-settings .modal-box");
@@ -2311,54 +2316,11 @@ html, body {
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  function recover() {
-    window.scrollTo(0, 0);
-    const r = document.getElementById("root"); if (r) r.scrollLeft = 0;
-    if (typeof applySplashLayout === "function") applySplashLayout(FORCED);
-    if (typeof buildUI === "function") buildUI();
-    if (typeof fitStage === "function") fitStage();
-  }
-  window.addEventListener("orientationchange", () => { setTimeout(recover, 150); setTimeout(recover, 350); });
-
   window.addEventListener("DOMContentLoaded", () => {
     cleanSettings();
     const ms = document.getElementById("modal-settings");
-    if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true, attributes: true });
-    
-    if (SHOW_FS) {
-      const sp = document.getElementById("splash");
-      if (sp && !document.getElementById("sp-fs-btn")) {
-        const btn = document.createElement("div");
-        btn.id = "sp-fs-btn";
-        btn.innerHTML = '<svg width="62%" height="62%" viewBox="0 0 24 24" fill="none" stroke="#F5D77F" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const d = document.documentElement;
-          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-            (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
-          } else {
-            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-          }
-        };
-        sp.appendChild(btn);
-      }
-    }
+    if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
   });
-})();
-</script>
-
-<script id="ios-v9-standalone-guard">
-(function() {
-  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) {
-    const st = document.createElement("style");
-    st.textContent = `
-      #splash { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
-      #root { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
-      #rules-full-overlay { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
-    `;
-    document.head.appendChild(st);
-  }
 })();
 </script>
 </body>
