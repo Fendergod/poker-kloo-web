@@ -2326,5 +2326,56 @@ html:not(.ios-standalone) #rules-full-overlay {
   });
 })();
 </script>
+
+<script id="ios-v14-force-close">
+(function() {
+  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
+
+  function forceHideSplash() {
+    const sp = document.getElementById("splash");
+    if (sp) sp.style.setProperty("display", "none", "important");
+  }
+  function forceShowSplash() {
+    const sp = document.getElementById("splash");
+    if (sp) {
+      if (!isStandalone) {
+        const img = document.getElementById("splash-img");
+        if (img) img.src = "splash_port.png?v=14";
+      }
+      sp.style.setProperty("display", "flex", "important");
+    }
+  }
+
+  if (typeof closeSplash === "function") {
+    const _origClose = closeSplash;
+    closeSplash = function() {
+      _origClose.apply(this, arguments);
+      forceHideSplash();
+    };
+  }
+  if (typeof showSplash === "function") {
+    const _origShow = showSplash;
+    showSplash = function() {
+      _origShow.apply(this, arguments);
+      forceShowSplash();
+    };
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const sp = document.getElementById("splash");
+    if (sp) {
+      if (!isStandalone) {
+        const img = document.getElementById("splash-img");
+        if (img) img.src = "splash_port.png?v=14";
+      }
+      sp.addEventListener("click", (e) => {
+        if (e.target.closest(".sp-btn") || e.target.closest("#sp-yt")) return;
+        if (typeof closeSplash === "function") closeSplash();
+        else forceHideSplash();
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
