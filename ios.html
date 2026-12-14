@@ -2323,5 +2323,64 @@ html:not(.ios-standalone) #rules-full-overlay {
   });
 })();
 </script>
+<style id="ios-v12-master">
+#sp-fs, #sp-fs-btn { display: none !important; }
+#modal-settings { z-index: 10050 !important; }
+#modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
+#lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
+#lbl-sum-yes { text-align: right !important; }
+#lbl-sum-no { text-align: left !important; }
+
+html:not(.ios-standalone),
+html:not(.ios-standalone) body {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+html:not(.ios-standalone) #splash {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
+html:not(.ios-standalone) #splash-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: fill !important;
+}
+html:not(.ios-standalone) #sp-mute,
+html:not(.ios-standalone) #sp-gear,
+html:not(.ios-standalone) #splash-hint {
+  bottom: 2.2% !important;
+  z-index: 10010 !important;
+  pointer-events: auto !important;
+}
+html:not(.ios-standalone) #root,
+html:not(.ios-standalone) #rules-full-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 100 !important;
+}
+</style>
+<script id="ios-v12-tap-fix">
+window.addEventListener("DOMContentLoaded", () => {
+  const sp = document.getElementById("splash");
+  if (sp) {
+    sp.addEventListener("touchend", (e) => {
+      if (e.target.closest("#sp-mute, #sp-gear, #sp-yt")) return;
+      if (typeof onSplashClick === "function") onSplashClick(e);
+    }, { passive: true });
+  }
+});
+</script>
 </body>
 </html>
