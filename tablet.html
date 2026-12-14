@@ -418,7 +418,7 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
       <button class="m-btn" style="background:#1565C0" onclick="exitChoice('save')">СОХРАНИТЬ</button>
       <button class="m-btn" style="background:#6A1B9A" onclick="exitChoice('load')">ЗАГРУЗИТЬ</button>
-      <button class="m-btn" style="background:#D50000" onclick="safeGoToSplash()">ВЫЙТИ</button>
+      <button class="m-btn" style="background:#D50000" onclick="exitChoice('menu')">ВЫЙТИ</button>
       <button class="m-btn" style="background:#008040" onclick="exitChoice('stay')">ОСТАТЬСЯ</button>
     </div>
   </div>
@@ -916,7 +916,7 @@ function toggleOrientSetting() { const no = getCfg().orient==="portrait"?"landsc
 function toggleStepSetting() { setCfg({autoStep:!getCfg().autoStep}); syncSettingsUI(); }
 function toggleSoundSetting() { const n=!getCfg().keySound; setCfg({keySound:n}); if (n) playKeySound(true); syncSettingsUI(); buildUI(); }
 function openExitMenu() { if (!viewOnly) { playFadeMusic("exit.mp3"); openModal("modal-exit"); } }
-function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit"&&window.Android) Android.exitApp(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
+function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit") showSplash(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
 function getSlots() { try { const d=JSON.parse(localStorage.getItem("poker_slots")||"null"); return Array.isArray(d)&&d.length===10?d:Array(10).fill(null); } catch(e){ return Array(10).fill(null); } }
 function setSlots(s) { localStorage.setItem("poker_slots",JSON.stringify(s)); }
 let slotsMode="save";
@@ -1395,18 +1395,7 @@ html, body, #splash, #root, #stage { width: 100vw !important; height: 100dvh !im
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  function patchExitMenu() {
-    let mainAct = null;
-    document.querySelectorAll("button, div, a").forEach(el => {
-      if (el.children.length === 0) {
-        const txt = (el.textContent || "").trim().toUpperCase();
-        if (txt.includes("ГЛАВНЫЙ ЭКРАН")) {
-          if (typeof el.onclick === "function") mainAct = el.onclick;
-          else if (el.getAttribute("onclick")) mainAct = new Function(el.getAttribute("onclick"));
-          el.style.setProperty("display", "none", "important");
-        }
-      }
-    });
+  );
     document.querySelectorAll("button, div, a").forEach(el => {
       if (el.children.length === 0 && !el.dataset.exitBound) {
         const txt = (el.textContent || "").trim().toUpperCase();
@@ -1437,7 +1426,7 @@ html, body, #splash, #root, #stage { width: 100vw !important; height: 100dvh !im
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true, attributes: true });
-    patchExitMenu(); new MutationObserver(patchExitMenu).observe(document.body, { childList: true, subtree: true });
+    
     if (SHOW_FS) {
       const sp = document.getElementById("splash");
       if (sp && !document.getElementById("sp-fs-btn")) {
@@ -1460,23 +1449,5 @@ html, body, #splash, #root, #stage { width: 100vw !important; height: 100dvh !im
 })();
 </script>
 
-<script id="tab-v5-safe-exit">
-function safeGoToSplash() {
-  try {
-    document.querySelectorAll('.modal-bg, .modal, [id^="modal-"]').forEach(el => {
-      el.style.display = 'none';
-    });
-    if (typeof stopMusic === 'function') stopMusic();
-    const sp = document.getElementById('splash');
-    if (sp) {
-      sp.style.display = 'flex';
-      if (typeof splashVisible !== 'undefined') splashVisible = true;
-      if (typeof playFadeMusic === 'function') playFadeMusic('intro.mp3');
-    }
-  } catch (e) {
-    location.reload();
-  }
-}
-</script>
 </body>
 </html>
