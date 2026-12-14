@@ -2346,5 +2346,20 @@ html, body {
   });
 })();
 </script>
+
+<script id="ios-v9-standalone-guard">
+(function() {
+  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
+  if (isStandalone) {
+    const st = document.createElement("style");
+    st.textContent = `
+      #splash { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
+      #root { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
+      #rules-full-overlay { top: calc(env(safe-area-inset-top, 59px) + 20px) !important; height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important; }
+    `;
+    document.head.appendChild(st);
+  }
+})();
+</script>
 </body>
 </html>

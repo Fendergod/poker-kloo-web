@@ -1360,22 +1360,55 @@ html, body, #splash, #root, #stage { width: 100vw !important; height: 100dvh !im
   cursor: pointer;
 }
 </style>
-<script id="tab-v8-js">
+<script id="tab-v9-js">
 (function() {
-  try {
-    const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
-    c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "landscape";
-    localStorage.setItem("poker_cfg", JSON.stringify(c));
-  } catch(e) {}
+  const isTouchTablet = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+
+  function getTargetOrient() {
+    if (!isTouchTablet) return "landscape";
+    return window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
+  }
+
+  function applyTabletAdapt() {
+    const target = getTargetOrient();
+    try {
+      const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
+      c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = target;
+      localStorage.setItem("poker_cfg", JSON.stringify(c));
+    } catch(e) {}
+
+    window.scrollTo(0, 0);
+    const r = document.getElementById("root");
+    if (r) r.scrollLeft = 0;
+
+    if (typeof applySplashLayout === "function") applySplashLayout(target);
+    const spImg = document.getElementById("splash-img");
+    if (spImg) {
+      spImg.src = (target === "portrait") ? "splash_port.png" : "splash.png";
+    }
+    if (typeof buildUI === "function") buildUI();
+    if (typeof fitStage === "function") fitStage();
+  }
+
   if (typeof getCfg === "function") {
     const _g = getCfg;
-    getCfg = function() { const c = _g(); c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "landscape"; return c; };
+    getCfg = function() {
+      const c = _g();
+      c.auto = true; c.autoNext = true; c.autoStep = true;
+      c.orient = getTargetOrient();
+      return c;
+    };
   }
   if (typeof setCfg === "function") {
     const _s = setCfg;
-    setCfg = function(p) { if (p && typeof p === "object") { p.auto = true; p.autoNext = true; p.autoStep = true; p.orient = "landscape"; } return _s(p); };
+    setCfg = function(p) {
+      if (p && typeof p === "object") {
+        p.auto = true; p.autoNext = true; p.autoStep = true;
+        p.orient = getTargetOrient();
+      }
+      return _s(p);
+    };
   }
-  if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{});
 
   function cleanSettings() {
     const box = document.querySelector("#modal-settings .modal-box");
@@ -1393,7 +1426,15 @@ html, body, #splash, #root, #stage { width: 100vw !important; height: 100dvh !im
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
+  window.addEventListener("resize", applyTabletAdapt);
+  window.addEventListener("orientationchange", () => {
+    applyTabletAdapt();
+    setTimeout(applyTabletAdapt, 120);
+    setTimeout(applyTabletAdapt, 300);
+  });
+
   window.addEventListener("DOMContentLoaded", () => {
+    applyTabletAdapt();
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
