@@ -2369,5 +2369,12 @@ html:not(.ios-standalone) #rules-full-overlay {
   document.addEventListener("click", doEnter, true);
 })();
 </script>
+
+<style id="ios-v18-pointer">
+#splash { pointer-events: auto !important; z-index: 9999 !important; }
+#splash-img { pointer-events: none !important; }
+#sp-mute, #sp-gear, #sp-yt, #splash-hint, .sp-btn { pointer-events: auto !important; z-index: 10010 !important; }
+#modal-settings, #modal-slots, #modal-exit, #modal-rules, #modal-leader, [id^="modal-"] { z-index: 20000 !important; pointer-events: auto !important; }
+</style>
 </body>
 </html>
