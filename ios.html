@@ -2327,54 +2327,90 @@ html:not(.ios-standalone) #rules-full-overlay {
 })();
 </script>
 
-<script id="ios-v14-force-close">
+<script id="ios-v15-bulletproof">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
 
-  function forceHideSplash() {
-    const sp = document.getElementById("splash");
-    if (sp) sp.style.setProperty("display", "none", "important");
+  function setCorrectSplashImg() {
+    if (!isStandalone) {
+      const img = document.getElementById("splash-img");
+      if (img && !img.src.includes("splash_port.png")) {
+        img.src = "splash_port.png?v=15";
+      }
+    }
   }
-  function forceShowSplash() {
+
+  if (typeof applySplashLayout === "function") {
+    const _origLayout = applySplashLayout;
+    applySplashLayout = function() {
+      _origLayout.apply(this, arguments);
+      setCorrectSplashImg();
+    };
+  }
+
+  function hideSplashNow() {
+    try { if (typeof stopMusic === "function") stopMusic(); } catch(e) {}
+    try { if (typeof splashVisible !== "undefined") splashVisible = false; } catch(e) {}
     const sp = document.getElementById("splash");
     if (sp) {
-      if (!isStandalone) {
-        const img = document.getElementById("splash-img");
-        if (img) img.src = "splash_port.png?v=14";
-      }
-      sp.style.setProperty("display", "flex", "important");
+      sp.style.setProperty("display", "none", "important");
+      sp.style.setProperty("visibility", "hidden", "important");
+      sp.style.setProperty("pointer-events", "none", "important");
     }
+    try { if (typeof buildUI === "function") buildUI(); } catch(e) {}
+    try { if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 120); } } catch(e) {}
   }
 
   if (typeof closeSplash === "function") {
     const _origClose = closeSplash;
     closeSplash = function() {
-      _origClose.apply(this, arguments);
-      forceHideSplash();
-    };
-  }
-  if (typeof showSplash === "function") {
-    const _origShow = showSplash;
-    showSplash = function() {
-      _origShow.apply(this, arguments);
-      forceShowSplash();
+      try { _origClose.apply(this, arguments); } catch(e) {}
+      hideSplashNow();
     };
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    const sp = document.getElementById("splash");
-    if (sp) {
-      if (!isStandalone) {
-        const img = document.getElementById("splash-img");
-        if (img) img.src = "splash_port.png?v=14";
+  if (typeof showSplash === "function") {
+    const _origShow = showSplash;
+    showSplash = function() {
+      const sp = document.getElementById("splash");
+      if (sp) {
+        sp.style.removeProperty("visibility");
+        sp.style.removeProperty("pointer-events");
+        sp.style.setProperty("display", "flex", "important");
       }
-      sp.addEventListener("click", (e) => {
-        if (e.target.closest(".sp-btn") || e.target.closest("#sp-yt")) return;
-        if (typeof closeSplash === "function") closeSplash();
-        else forceHideSplash();
-      });
+      _origShow.apply(this, arguments);
+      setCorrectSplashImg();
+    };
+  }
+
+  ["touchend", "click"].forEach(evtName => {
+    document.addEventListener(evtName, function(e) {
+      const sp = document.getElementById("splash");
+      if (!sp || sp.style.display === "none" || sp.style.visibility === "hidden") return;
+      if (!sp.contains(e.target)) return;
+      if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      hideSplashNow();
+    }, true);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      setTimeout(() => {
+        if (typeof buildUI === "function") buildUI();
+        if (typeof fitStage === "function") fitStage();
+      }, 100);
     }
   });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setCorrectSplashImg();
+    if (typeof buildUI === "function") buildUI();
+    if (typeof fitStage === "function") setTimeout(fitStage, 80);
+  });
+  setTimeout(setCorrectSplashImg, 50);
+  setTimeout(setCorrectSplashImg, 300);
 })();
 </script>
 </body>
