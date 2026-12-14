@@ -471,7 +471,7 @@ html, body {
   <button id="leader-close" onclick="exitLeaderView()">✕</button>
 </div>
 <div id="splash" onclick="onSplashClick(event)">
-  <img id="splash-img" src="Zastavka.png" alt="">
+  <img id="splash-img" src="splash_port.png" alt="">
   <div id="splash-hint">НАЖМИТЕ ДЛЯ ВХОДА В ИГРУ</div>
   <div id="sp-yt" onclick="openYouTube(event)"></div>
   <div id="sp-mute" class="sp-btn" onclick="toggleSplashMute(event)"></div>
@@ -587,7 +587,7 @@ function playFadeMusic(src) {
 function applySplashLayout(orient) {
   const isP = (orient === "portrait");
   const img = document.getElementById("splash-img");
-  if (img) img.src = isP ? "Zastavka.png" : "Zastavka.png";
+  if (img) img.src = ((window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches) ? "Zastavka.png" : "splash_port.png";
   const hint = document.getElementById("splash-hint"), yt = document.getElementById("sp-yt");
   const muteB = document.getElementById("sp-mute"), gearB = document.getElementById("sp-gear");
   if (hint) hint.style.top = isP ? "93.2%" : "76.5%";
@@ -2256,7 +2256,7 @@ html, body {
 }
 </style>
 
-<style id="ios-v13-clean">
+<style id="ios-v16-clean">
 #sp-fs, #sp-fs-btn { display: none !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
@@ -2269,18 +2269,15 @@ html:not(.ios-standalone) #rules-full-overlay {
   top: 0px !important;
   height: 100dvh !important;
 }
-@media screen and (orientation: landscape) {
-  html:not(.ios-standalone) #root {
-    width: 100vh !important;
-    left: 50% !important;
-  }
-}
 </style>
-<script id="ios-v13-js">
+<script id="ios-v16-js">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) {
-    document.documentElement.classList.add("ios-standalone");
+  if (isStandalone) document.documentElement.classList.add("ios-standalone");
+
+  // Очищаем зависшие старые Service Worker в этом репозитории
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(()=>{});
   }
 
   try {
@@ -2314,103 +2311,39 @@ html:not(.ios-standalone) #rules-full-overlay {
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    if (!isStandalone) {
-      const spImg = document.getElementById("splash-img");
-      if (spImg) spImg.src = "splash_port.png";
-    }
-    cleanSettings();
-    const ms = document.getElementById("modal-settings");
-    if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
-    if (typeof fitStage === "function") setTimeout(fitStage, 80);
-  });
-})();
-</script>
-
-<script id="ios-v15-bulletproof">
-(function() {
-  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-
-  function setCorrectSplashImg() {
-    if (!isStandalone) {
-      const img = document.getElementById("splash-img");
-      if (img && !img.src.includes("splash_port.png")) {
-        img.src = "splash_port.png?v=15";
-      }
-    }
-  }
-
-  if (typeof applySplashLayout === "function") {
-    const _origLayout = applySplashLayout;
-    applySplashLayout = function() {
-      _origLayout.apply(this, arguments);
-      setCorrectSplashImg();
-    };
-  }
-
-  function hideSplashNow() {
+  function enterGameNow() {
     try { if (typeof stopMusic === "function") stopMusic(); } catch(e) {}
     try { if (typeof splashVisible !== "undefined") splashVisible = false; } catch(e) {}
     const sp = document.getElementById("splash");
     if (sp) {
       sp.style.setProperty("display", "none", "important");
-      sp.style.setProperty("visibility", "hidden", "important");
-      sp.style.setProperty("pointer-events", "none", "important");
+      sp.style.setProperty("z-index", "-1", "important");
     }
-    try { if (typeof buildUI === "function") buildUI(); } catch(e) {}
-    try { if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 120); } } catch(e) {}
+    const rt = document.getElementById("root");
+    if (rt) rt.style.setProperty("display", "block", "important");
+    if (typeof buildUI === "function") buildUI();
+    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
   }
 
   if (typeof closeSplash === "function") {
-    const _origClose = closeSplash;
-    closeSplash = function() {
-      try { _origClose.apply(this, arguments); } catch(e) {}
-      hideSplashNow();
-    };
+    closeSplash = enterGameNow;
   }
-
-  if (typeof showSplash === "function") {
-    const _origShow = showSplash;
-    showSplash = function() {
-      const sp = document.getElementById("splash");
-      if (sp) {
-        sp.style.removeProperty("visibility");
-        sp.style.removeProperty("pointer-events");
-        sp.style.setProperty("display", "flex", "important");
-      }
-      _origShow.apply(this, arguments);
-      setCorrectSplashImg();
-    };
-  }
-
-  ["touchend", "click"].forEach(evtName => {
-    document.addEventListener(evtName, function(e) {
-      const sp = document.getElementById("splash");
-      if (!sp || sp.style.display === "none" || sp.style.visibility === "hidden") return;
-      if (!sp.contains(e.target)) return;
-      if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      hideSplashNow();
-    }, true);
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-      setTimeout(() => {
-        if (typeof buildUI === "function") buildUI();
-        if (typeof fitStage === "function") fitStage();
-      }, 100);
-    }
-  });
 
   window.addEventListener("DOMContentLoaded", () => {
-    setCorrectSplashImg();
-    if (typeof buildUI === "function") buildUI();
-    if (typeof fitStage === "function") setTimeout(fitStage, 80);
+    const img = document.getElementById("splash-img");
+    if (img) img.src = isStandalone ? "Zastavka.png" : "splash_port.png";
+    cleanSettings();
+    const ms = document.getElementById("modal-settings");
+    if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
+
+    const sp = document.getElementById("splash");
+    if (sp) {
+      sp.addEventListener("click", (e) => {
+        if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
+        enterGameNow();
+      });
+    }
   });
-  setTimeout(setCorrectSplashImg, 50);
-  setTimeout(setCorrectSplashImg, 300);
 })();
 </script>
 </body>
