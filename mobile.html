@@ -525,7 +525,7 @@ function stopMusic() { if (fadeInt) { clearInterval(fadeInt); fadeInt = null; } 
 function playFadeMusic(src) {
   stopMusic(); if (getCfg().muted) return;
   try {
-    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{ try { if(typeof setCfg==='function') setCfg({muted:true}); if(typeof syncSettingsUI==='function') syncSettingsUI(); const b=document.getElementById('sp-mute'); if(b && typeof svgIcon==='function') b.innerHTML=svgIcon('mute'); } catch(e){} });
+    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{ try { if(typeof setCfg==='function') setCfg({muted:true}); if(typeof syncSettingsUI==='function') syncSettingsUI(); } catch(e){} });
     fadeInt = setInterval(()=>{ if (!bgmAudio) return clearInterval(fadeInt); if (bgmAudio.volume < 0.85) bgmAudio.volume = Math.min(0.85, bgmAudio.volume + 0.05); else clearInterval(fadeInt); }, 60);
   } catch(e) {}
 }
@@ -1844,7 +1844,10 @@ exitLeaderView = function() {
 </script>
 <!-- TURBO_CLICK_ROUND1_END -->
 
-<style id="univ-v2-css">
+<style id="univ-v3-css">
+#splash { z-index: 900 !important; }
+#sp-mute, #sp-gear, #sp-fs-btn { z-index: 950 !important; pointer-events: auto !important; }
+#modal-settings { z-index: 990 !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
 #lbl-sum-yes { text-align: right !important; }
@@ -1854,14 +1857,14 @@ exitLeaderView = function() {
   width: clamp(42px, 6vh, 60px); height: clamp(42px, 6vh, 60px);
   background: rgba(15,15,15,0.78); border: 2.5px solid rgba(245,215,127,0.88);
   border-radius: 12px; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; z-index: 915;
+  cursor: pointer;
 }
 #port-grid { grid-template-columns: 48% repeat(4, 13%) !important; }
 #port-grid .lbl-cell.lbl-yel { display: flex !important; align-items: center !important; justify-content: space-between !important; padding: 0 2px !important; box-sizing: border-box !important; overflow: hidden !important; }
 #port-grid .lbl-dice { display: inline-flex !important; align-items: center !important; justify-content: flex-end !important; margin-left: auto !important; flex-shrink: 0 !important; }
 #port-grid .lbl-dice svg { max-width: 15.5px !important; max-height: 15.5px !important; }
 </style>
-<script id="univ-v2-js">
+<script id="univ-v3-js">
 (function() {
   const FORCED = "portrait";
   const SHOW_FS = true;
@@ -1909,6 +1912,7 @@ exitLeaderView = function() {
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true, attributes: true });
+    
     if (SHOW_FS) {
       const sp = document.getElementById("splash");
       if (sp && !document.getElementById("sp-fs-btn")) {
