@@ -380,6 +380,36 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 #stage.view-only #port-kbd-overlay { display: none !important; }
 
 </style>
+<!-- TURBO_HEAD -->
+<script>
+(function() {
+  let activeIntro = null, lastStart = 0;
+  const _OrigAudio = window.Audio;
+  window.__killIntroNow = function() {
+    if (activeIntro) { try { activeIntro.pause(); activeIntro.currentTime = 0; activeIntro.muted = true; activeIntro.src = ""; } catch(e) {} activeIntro = null; }
+    document.querySelectorAll("audio").forEach(function(el) { try { el.pause(); el.currentTime = 0; el.muted = true; } catch(e) {} });
+  };
+  window.Audio = function(src) {
+    const a = new _OrigAudio(src);
+    if (String(src || "").toLowerCase().includes("intro")) {
+      const _p = a.play.bind(a), _ps = a.pause.bind(a);
+      a.play = function() {
+        const muted = (typeof getCfg === "function") ? !!getCfg().muted : false;
+        const sp = document.getElementById("splash");
+        if (muted || (sp && sp.style.display === "none")) { window.__killIntroNow(); return Promise.resolve(); }
+        const now = Date.now();
+        if ((activeIntro && !activeIntro.paused) || (now - lastStart < 2500)) return Promise.resolve();
+        lastStart = now; window.__killIntroNow(); activeIntro = a; a.muted = false; a.loop = true; return _p();
+      };
+      a.pause = function() { _ps(); if (activeIntro === a) activeIntro = null; };
+    }
+    return a;
+  };
+  document.addEventListener("visibilitychange", function() { if (document.hidden) window.__killIntroNow(); });
+  window.addEventListener("blur", window.__killIntroNow);
+  window.addEventListener("pagehide", window.__killIntroNow);
+})();
+</script>
 </head>
 <body>
 <div id="root">
@@ -387,7 +417,7 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
   <button id="leader-close" onclick="exitLeaderView()">✕</button>
 </div>
 <div id="splash" onclick="onSplashClick(event)">
-  <img id="splash-img" src="splash_port.png" alt="">
+  <img id="splash-img" src="Zastavka.png" alt="">
   <div id="splash-hint">НАЖМИТЕ ДЛЯ ВХОДА В ИГРУ</div>
   <div id="sp-yt" onclick="openYouTube(event)"></div>
   <div id="sp-mute" class="sp-btn" onclick="toggleSplashMute(event)"></div>
@@ -418,6 +448,7 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
       <button class="m-btn" style="background:#1565C0" onclick="exitChoice('save')">СОХРАНИТЬ</button>
       <button class="m-btn" style="background:#6A1B9A" onclick="exitChoice('load')">ЗАГРУЗИТЬ</button>
+      <button class="m-btn" style="background:#F5C842; color:#000; grid-column:1/3" onclick="exitChoice('menu')">ГЛАВНОЕ МЕНЮ</button>
       <button class="m-btn" style="background:#D50000" onclick="exitChoice('exit')">ВЫЙТИ</button>
       <button class="m-btn" style="background:#008040" onclick="exitChoice('stay')">ОСТАТЬСЯ</button>
     </div>
@@ -470,8 +501,8 @@ let sessionId = Date.now().toString(), autoStepTimer = null, finishTimer = null,
 let audioCtx = null, bgmAudio = null, fadeInt = null, splashVisible = true;
 
 function getCfg() {
-  try { return Object.assign({muted:false, theme:"light", orient:"landscape", autoStep:false, keySound:false}, JSON.parse(localStorage.getItem("poker_cfg")||"{}")); }
-  catch(e) { return {muted:false, theme:"light", orient:"landscape", autoStep:false, keySound:false}; }
+  try { return Object.assign({muted:false, theme:"light", orient:"portrait", autoStep:false, keySound:false}, JSON.parse(localStorage.getItem("poker_cfg")||"{}")); }
+  catch(e) { return {muted:false, theme:"light", orient:"portrait", autoStep:false, keySound:false}; }
 }
 function setCfg(patch) { const c = Object.assign(getCfg(), patch); localStorage.setItem("poker_cfg", JSON.stringify(c)); return c; }
 
@@ -502,7 +533,7 @@ function playFadeMusic(src) {
 function applySplashLayout(orient) {
   const isP = (orient === "portrait");
   const img = document.getElementById("splash-img");
-  if (img) img.src = isP ? "splash_port.png" : "splash.png";
+  if (img) img.src = isP ? "Zastavka.png" : "Zastavka.png";
   const hint = document.getElementById("splash-hint"), yt = document.getElementById("sp-yt");
   const muteB = document.getElementById("sp-mute"), gearB = document.getElementById("sp-gear");
   if (hint) hint.style.top = isP ? "93.2%" : "76.5%";
@@ -690,7 +721,7 @@ function fitStage() {
 window.addEventListener("resize", fitStage);
 
 
-function selectCell(r, c) { if (!viewOnly) { replaceOnType = true; selR = r; selC = c; refreshAll(); } }
+function selectCell(r, c) { if (typeof viewOnly !== 'undefined' && viewOnly) return; if (!viewOnly) { replaceOnType = true; selR = r; selC = c; refreshAll(); } }
 function onPortCellClick(r, p) { selectCell(r, p*3+portRound); if (!portKbdVis && !portKbdLock) { portKbdVis = true; const k = document.getElementById("port-kbd-overlay"); if (k) { k.style.display="grid"; fitStage(); } } }
 function togglePortKbd() { if (viewOnly) return; if (portKbdLock) { portKbdLock = false; document.getElementById("port-kbd-btn")?.classList.remove("locked"); } portKbdVis = !portKbdVis; const k = document.getElementById("port-kbd-overlay"); if (k) { k.style.display = portKbdVis?"grid":"none"; if (portKbdVis) fitStage(); } }
 function togglePortKbdLock() { if (viewOnly) return; portKbdLock = !portKbdLock; const btn = document.getElementById("port-kbd-btn"), k = document.getElementById("port-kbd-overlay"); if (portKbdLock) { portKbdVis = false; if (k) k.style.display="none"; btn?.classList.add("locked"); } else btn?.classList.remove("locked"); }
@@ -845,7 +876,7 @@ function fitStage() {
 window.addEventListener("resize", fitStage);
 
 
-function selectCell(r, c) { if (!viewOnly) { replaceOnType = true; selR = r; selC = c; refreshAll(); } }
+function selectCell(r, c) { if (typeof viewOnly !== 'undefined' && viewOnly) return; if (!viewOnly) { replaceOnType = true; selR = r; selC = c; refreshAll(); } }
 function onPortCellClick(r, p) { selectCell(r, p*3+portRound); if (!portKbdVis && !portKbdLock) { portKbdVis = true; const k = document.getElementById("port-kbd-overlay"); if (k) { k.style.display="grid"; fitStage(); } } }
 function togglePortKbd() { if (viewOnly) return; if (portKbdLock) { portKbdLock = false; document.getElementById("port-kbd-btn")?.classList.remove("locked"); } portKbdVis = !portKbdVis; const k = document.getElementById("port-kbd-overlay"); if (k) { k.style.display = portKbdVis?"grid":"none"; if (portKbdVis) fitStage(); } }
 function togglePortKbdLock() { if (viewOnly) return; portKbdLock = !portKbdLock; const btn = document.getElementById("port-kbd-btn"), k = document.getElementById("port-kbd-overlay"); if (portKbdLock) { portKbdVis = false; if (k) k.style.display="none"; btn?.classList.add("locked"); } else btn?.classList.remove("locked"); }
@@ -901,7 +932,8 @@ function toggleThemeQuick() { if (!viewOnly) { setCfg({theme:getCfg().theme==="d
 function toggleSoundQuick() { if (!viewOnly) { const n=!getCfg().keySound; setCfg({keySound:n}); if (n) playKeySound(true); document.querySelectorAll('.vkey[data-kind="sound"]').forEach(el=>el.innerHTML=svgIcon("sound")); } }
 function toggleRules() { if (!viewOnly) { const el=document.getElementById(getCfg().orient==="portrait"?"port-rules-overlay":"land-rules"); el.style.display=el.style.display==="block"?"none":"block"; } }
 function resetGame() { if (!viewOnly) { sessionId=Date.now().toString(); grid=Array.from({length:16},()=>Array(12).fill("")); selR=-1; selC=-1; refreshAll(); } }
-function openModal(id) { document.getElementById(id).style.display="flex"; }
+function openModal(id) {
+document.getElementById(id).style.display="flex"; }
 function closeModal(id) { document.getElementById(id).style.display="none"; }
 function openSettings(e) { if (e) e.stopPropagation(); syncSettingsUI(); openModal("modal-settings"); }
 function syncSettingsUI() {
@@ -916,7 +948,7 @@ function toggleOrientSetting() { const no = getCfg().orient==="portrait"?"landsc
 function toggleStepSetting() { setCfg({autoStep:!getCfg().autoStep}); syncSettingsUI(); }
 function toggleSoundSetting() { const n=!getCfg().keySound; setCfg({keySound:n}); if (n) playKeySound(true); syncSettingsUI(); buildUI(); }
 function openExitMenu() { if (!viewOnly) { playFadeMusic("exit.mp3"); openModal("modal-exit"); } }
-function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit") showSplash(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
+function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit"&&window.Android) Android.exitApp(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
 function getSlots() { try { const d=JSON.parse(localStorage.getItem("poker_slots")||"null"); return Array.isArray(d)&&d.length===10?d:Array(10).fill(null); } catch(e){ return Array(10).fill(null); } }
 function setSlots(s) { localStorage.setItem("poker_slots",JSON.stringify(s)); }
 let slotsMode="save";
@@ -964,7 +996,7 @@ function enterLeaderView(rec) {
 }
 function exitLeaderView() {
   viewOnly=false; document.getElementById("leader-close").style.display="none";
-  if (backupState) { setCfg({orient:backupState.orient}); grid=backupState.grid; players=backupState.players; buildUI(); if (backupState.wasSplash) showSplash(); }
+  if (backupState) { setCfg({orient:backupState.orient}); grid=backupState.grid; players=backupState.players; buildUI(); if (backupState.wasSplash) showSplash(); openModal("modal-leaders"); }
 }
 function saveAuto() { if (!viewOnly) localStorage.setItem("poker_autosave",JSON.stringify({grid,players,sessionId})); }
 function loadAuto() { try { const d=JSON.parse(localStorage.getItem("poker_autosave")||"null"); if (d&&Array.isArray(d.grid)&&d.grid.length===16) { grid=d.grid; players=d.players||players; sessionId=d.sessionId||sessionId; } } catch(e){} }
@@ -1193,73 +1225,563 @@ exitLeaderView = function() {
 })();
 </script>
 
-<!-- TABLET_FULL_SUITE_START -->
+<!-- TURBO_CSS -->
+<style>
+  html, body, #root, #stage, #port-grid, #port-grid * { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
+  html, body, #root, #stage { width: 100vw !important; height: 100vh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }
+  html, body, #splash { background: #0b0704 url("Zastavka.png") center center / 100% 100% no-repeat !important; }
+  #splash img { opacity: 0 !important; }
+  #splash-hint { position: fixed !important; left: 50% !important; transform: translateX(-50%) !important; top: auto !important; bottom: 1.8% !important; width: calc(100vw - 2 * clamp(48px, 6.8vh, 72px) - 6vw) !important; height: clamp(48px, 6.8vh, 72px) !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; line-height: 0.96 !important; letter-spacing: 0px !important; z-index: 920 !important; }
+  #port-grid { gap: 0 !important; }
+  #port-grid > * { margin: 0 !important; box-shadow: none !important; outline: none !important; box-sizing: border-box !important; }
+  #port-grid .lbl-cell, #port-grid .cell { border-top: none !important; border-left: none !important; border-bottom: 1px solid #000 !important; }
+  #port-grid .lbl-cell { border-right: 1.5px solid #000 !important; }
+  #port-grid .cell { border-right: 1px solid rgba(0,0,0,0.65) !important; font-size: clamp(14px, 3.1vh, 26px) !important; }
+  #port-grid .lbl-school, #port-grid .calc.school { border-top: none !important; border-left: none !important; border-bottom: 1px solid #FFF !important; }
+  #port-grid .lbl-school { border-right: 1.5px solid #000 !important; }
+  #port-grid .calc.school { border-right: 1px solid #FFF !important; }
+  #port-grid .lbl-bonus, #port-grid .calc.bonus, #port-grid .lbl-pen, #port-grid .calc.penalty, #port-grid .lbl-tot, #port-grid .calc.black, #port-grid .calc.gtotal { border-top: none !important; border-left: none !important; border-bottom: 1px solid #FFF !important; border-right: 1px solid #FFF !important; }
+  #port-grid .lbl-bonus, #port-grid .lbl-pen, #port-grid .lbl-tot { border-right: 1.5px solid #FFF !important; }
+  #port-grid .calc { font-size: clamp(11px, 2.35vh, 20px) !important; line-height: 1 !important; padding: 0 2px !important; letter-spacing: -0.3px !important; }
+  #port-grid .calc.len4 { font-size: clamp(9.5px, 1.95vh, 17px) !important; letter-spacing: -0.6px !important; }
+  #port-grid .p-name { font-size: clamp(7.5px, 2.25vw, 11px) !important; padding: 0 1px !important; letter-spacing: -0.3px !important; line-height: 1 !important; }
+  #rules-full-overlay .rf-list { overflow-y: auto !important; display: block !important; -webkit-overflow-scrolling: touch; }
+  #rules-full-overlay .rf-list > div { margin-bottom: 1.1vh !important; }
+  #turbo-ru-kbd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 995; background: #181A1F; border-top: 2px solid #F5D77F; padding: 4px 3px 6px; display: none; flex-direction: column; gap: 4px; }
+  .tr-row { display: flex; gap: 3px; justify-content: center; }
+  .tr-key { flex: 1; height: 38px; background: #2E323B; color: #FFF; border: 1px solid #454B57; border-radius: 5px; font-family: 'BookmanLocal', sans-serif; font-size: 15px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .tr-key:active { background: #F5D77F; color: #000; }
+  .tr-key.act-ok { background: #008040; border-color: #00C853; flex: 1.6; }
+  .tr-key.act-del { background: #B71C1C; border-color: #FF5252; flex: 1.4; }
+</style>
+<div id="turbo-ru-kbd"></div>
+<!-- TURBO_JS -->
+<script>
+(function() {
+  const hint = document.getElementById("splash-hint");
+  if (hint) hint.innerHTML = "<span style='display:block;white-space:nowrap'>НАЖМИТЕ ДЛЯ</span><span style='display:block;white-space:nowrap'>ВХОДА В ИГРУ</span>";
+  function hideOrientRow() {
+    const box = document.querySelector("#modal-settings .modal-box");
+    if (box) box.querySelectorAll(".t-row").forEach(function(r) { if (/ГОРИЗОНТ|ВЕРТИКАЛ|ШИРИН|ВЫСОТ/i.test(r.textContent)) r.style.display = "none"; });
+  }
+  if (typeof syncSettingsUI === "function") { const _s = syncSettingsUI; syncSettingsUI = function() { _s.apply(this, arguments); hideOrientRow(); }; }
+  hideOrientRow();
+  if (typeof closeSplash === "function") { const _c = closeSplash; closeSplash = function() { window.__killIntroNow(); return _c.apply(this, arguments); }; }
+  if (window.Android && typeof window.Android.exitApp === "function") { const _e = window.Android.exitApp.bind(window.Android); window.Android.exitApp = function() { window.__killIntroNow(); return _e.apply(this, arguments); }; }
+  document.addEventListener("click", function(e) { if (e.target.closest && e.target.closest("#sp-mute")) setTimeout(function() { if (typeof getCfg === "function" && getCfg().muted) window.__killIntroNow(); }, 10); }, true);
+
+  const ruKbd = document.getElementById("turbo-ru-kbd");
+  let activeTextInp = null;
+  [["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х"],["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],["Я","Ч","С","М","И","Т","Ь","Б","Ю","-","⌫"],["ПРОБЕЛ","1","2","3","4","5","6","7","8","9","0","ГОТОВО"]].forEach(function(r) {
+    const d = document.createElement("div"); d.className = "tr-row";
+    r.forEach(function(ch) {
+      const b = document.createElement("div");
+      b.className = "tr-key" + (ch === "ГОТОВО" ? " act-ok" : (ch === "⌫" ? " act-del" : ""));
+      b.textContent = ch; if (ch === "ПРОБЕЛ") b.style.flex = "2.2";
+      b.addEventListener("pointerdown", function(ev) {
+        ev.preventDefault(); ev.stopPropagation(); if (!activeTextInp) return;
+        const maxL = activeTextInp.maxLength > 0 ? activeTextInp.maxLength : 18;
+        if (ch === "ГОТОВО") { ruKbd.style.display = "none"; activeTextInp = null; return; }
+        if (ch === "⌫") activeTextInp.value = activeTextInp.value.slice(0, -1);
+        else if (ch === "ПРОБЕЛ") { if (activeTextInp.value.length < maxL) activeTextInp.value += " "; }
+        else if (activeTextInp.value.length < maxL) activeTextInp.value += ch;
+        activeTextInp.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      d.appendChild(b);
+    });
+    ruKbd.appendChild(d);
+  });
+  document.addEventListener("pointerdown", function(e) {
+    const inp = e.target.closest ? e.target.closest("input.p-name, #save-name-inp") : null;
+    if (inp && !inp.disabled) { e.preventDefault(); inp.readOnly = true; activeTextInp = inp; ruKbd.style.display = "flex"; }
+    else if (ruKbd.style.display === "flex" && !e.target.closest("#turbo-ru-kbd")) { ruKbd.style.display = "none"; activeTextInp = null; }
+  }, true);
+
+  let skipAutoOnce = false;
+  document.addEventListener("pointerdown", function(e) {
+    const bksp = e.target.closest ? e.target.closest('.vkey[data-kind="bksp"]') : null;
+    if (!bksp || (typeof viewOnly !== "undefined" && viewOnly)) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if (typeof selR !== "undefined" && selR >= 0 && selC >= 0 && grid[selR]) {
+      skipAutoOnce = true; grid[selR][selC] = "";
+      if (typeof playKeySound === "function") playKeySound(false);
+      if (typeof refreshAll === "function") refreshAll();
+      if (typeof saveAuto === "function") saveAuto();
+      setTimeout(function() { skipAutoOnce = false; }, 80);
+    }
+  }, true);
+
+  function autoCompleteFast(r, c) {
+    if (skipAutoOnce || typeof grid === "undefined" || !grid[r]) return;
+    const raw = String(grid[r][c] || "").trim(); if (!raw || raw === "0") return;
+    let nv = null;
+    if (r === 11) { if (raw === "1") nv = "15"; else if (raw === "3") nv = "30"; }
+    else if (r === 12) { if (raw === "2") nv = "20"; else if (raw === "4") nv = "40"; }
+    else if (r === 13) { if (["5","6","7","8","9"].includes(raw)) nv = raw + "0"; else if (raw === "2") nv = "200"; else if (["10","12","14","16","18","20"].includes(raw)) nv = raw + "0"; }
+    if (nv !== null && grid[r][c] !== nv) grid[r][c] = nv;
+  }
+
+  if (typeof refreshAll === "function") {
+    const _origR = refreshAll;
+    refreshAll = function() {
+      if (!skipAutoOnce && typeof selR !== "undefined" && selR >= 0 && selC >= 0) autoCompleteFast(selR, selC);
+      _origR.apply(this, arguments);
+      document.querySelectorAll("#port-grid .calc").forEach(function(el) { el.classList.toggle("len4", el.textContent.trim().length >= 4); });
+    };
+  }
+})();
+</script>
+<!-- TURBO_VISUAL_TWEAK_START -->
+<style>
+  /* 1. Названия игр чуть крупнее, а кубики чуть меньше */
+  #port-grid .lbl-cell {
+    padding: 0 2px !important;
+    gap: 2px !important;
+  }
+  #port-grid .lbl-title {
+    font-size: clamp(10.5px, 3.2vw, 15.5px) !important;
+    line-height: 1 !important;
+    letter-spacing: 0px !important;
+    flex-shrink: 0 !important;
+  }
+  #port-grid .lbl-hint {
+    font-size: clamp(7.5px, 2.15vw, 11px) !important;
+    padding: 1px 2px !important;
+    margin-left: auto !important;
+    margin-right: 2px !important;
+    border-width: 1.2px !important;
+    line-height: 1 !important;
+    letter-spacing: -0.3px !important;
+  }
+  #port-grid .lbl-sub {
+    font-size: clamp(6.5px, 1.82vw, 9.5px) !important;
+    line-height: 1 !important;
+    letter-spacing: -0.2px !important;
+    margin-left: auto !important;
+  }
+  #port-grid .lbl-dice {
+    height: 56% !important;
+    gap: 1px !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+  }
+  #port-grid .lbl-hint + .lbl-dice {
+    margin-left: 0 !important;
+  }
+
+  /* 2. Строка ИТОГИ РАУНДА №1 строго в одну строку */
+  #port-grid .lbl-tot,
+  #port-grid #port-rnd-lbl,
+  #port-grid #port-gt-lbl {
+    font-size: clamp(10px, 3.05vw, 15px) !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+    letter-spacing: 0px !important;
+    padding: 0 2px !important;
+  }
+
+  /* 3. Единый сбалансированный размер цифр во всех игровых ячейках и итогах */
+  #port-grid .cell,
+  #port-grid .calc {
+    font-size: clamp(11px, 2.35vh, 20px) !important;
+    line-height: 1 !important;
+    padding: 0 2px !important;
+    letter-spacing: -0.3px !important;
+  }
+  #port-grid .calc.len4 {
+    font-size: clamp(9.5px, 1.95vh, 17px) !important;
+    letter-spacing: -0.6px !important;
+  }
+
+  /* 4. Окно НАСТРОЙКИ: все тумблеры строго друг под другом по центру */
+  #modal-settings .t-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+  }
+  #modal-settings .t-lbl {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    line-height: 1.15 !important;
+  }
+  #modal-settings .t-sw {
+    flex: 0 0 78px !important;
+    width: 78px !important;
+  }
+
+  /* 5. Окно ПРАВИЛА ИГРЫ: заголовок строго по центру шапки без наезда на крестик + плавная прокрутка вниз */
+  #rules-full-overlay .rf-hdr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 0 7.5vh !important;
+    box-sizing: border-box !important;
+  }
+  #rules-full-overlay .rf-list {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: block !important;
+    padding-bottom: 4vh !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #rules-full-overlay .rf-list > div {
+    margin-bottom: 1.2vh !important;
+  }
+</style>
+<script>
+(function() {
+  function formatSettingsLabels() {
+    const autoLbl = document.getElementById("lbl-auto");
+    if (autoLbl) autoLbl.innerHTML = "АВТО<br>ПЕРЕХОД";
+
+    const sumYes = document.getElementById("lbl-sum-yes");
+    if (sumYes) sumYes.innerHTML = "СУММА<br><span style=\"white-space:nowrap\">С 1-Й РУКИ:</span><br>ДА";
+
+    const sumNo = document.getElementById("lbl-sum-no");
+    if (sumNo) sumNo.innerHTML = "СУММА<br><span style=\"white-space:nowrap\">С 1-Й РУКИ:</span><br>НЕТ";
+  }
+
+  if (typeof syncSettingsUI === "function") {
+    const _origSync = syncSettingsUI;
+    syncSettingsUI = function() {
+      _origSync.apply(this, arguments);
+      formatSettingsLabels();
+    };
+  }
+  if (typeof fitStage === "function") {
+    const _origFit = fitStage;
+    fitStage = function() {
+      _origFit.apply(this, arguments);
+      const rLbl = document.getElementById("port-rnd-lbl");
+      const gLbl = document.getElementById("port-gt-lbl");
+      if (rLbl) rLbl.style.removeProperty("font-size");
+      if (gLbl) gLbl.style.removeProperty("font-size");
+    };
+  }
+  formatSettingsLabels();
+  setTimeout(formatSettingsLabels, 150);
+})();
+</script>
+<!-- TURBO_VISUAL_TWEAK_END -->
+<!-- TURBO_POLISH_V2_START -->
+<style>
+  /* 1. Имена игроков чуть меньше (чтобы ИГРОК-4 влезал полностью) + яркая подсветка активной клетки имени */
+  #port-grid .p-name {
+    font-size: clamp(6.8px, 1.95vw, 9.5px) !important;
+    padding: 0 1px !important;
+    letter-spacing: -0.3px !important;
+    line-height: 1 !important;
+  }
+  #port-grid .p-name.editing-name,
+  #save-name-inp.editing-name {
+    background: #3E2F00 !important;
+    color: #FFF59D !important;
+    border: 2px solid #FFD54F !important;
+    box-shadow: 0 0 10px rgba(255, 213, 79, 0.9) !important;
+  }
+  #stage.port.dark #port-grid .p-name.editing-name {
+    background: #FFF59D !important;
+    color: #000000 !important;
+    border: 2px solid #D50000 !important;
+  }
+
+  /* 2. ИТОГИ РАУНДА №1 и ИТОГИ ИГРЫ — заметно крупнее в одну строку */
+  #port-grid .lbl-tot,
+  #port-grid #port-rnd-lbl,
+  #port-grid #port-gt-lbl {
+    font-size: clamp(12.5px, 3.7vw, 18.5px) !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+    letter-spacing: 0px !important;
+    padding: 0 2px !important;
+  }
+
+  /* 3. Окно подменю выхода: равные колонки, одинаковый запас свободного места слева и справа, заголовок по центру */
+  #modal-exit .modal-box {
+    width: min(92vw, 440px) !important;
+    padding: 18px 16px !important;
+    box-sizing: border-box !important;
+  }
+  #modal-exit .m-title {
+    width: 100% !important;
+    text-align: center !important;
+    font-size: clamp(15px, 4.5vw, 20px) !important;
+    margin: 0 auto !important;
+  }
+  #modal-exit .modal-box > div[style*="grid"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  #modal-exit .m-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 8px 6px !important;
+    font-size: clamp(11px, 3.2vw, 14px) !important;
+    white-space: nowrap !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  /* 4. Шапка ПРАВИЛА ИГРЫ строго в одну строку по центру без обрезки */
+  #rules-full-overlay .rf-hdr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    font-size: clamp(18px, 6.2vw, 32px) !important;
+    padding: 0 7.5vh !important;
+    line-height: 1 !important;
+    box-sizing: border-box !important;
+  }
+</style>
+<script>
+(function() {
+  // Подсвечиваем активную клетку имени при открытии клавиатуры и снимаем подсветку при закрытии
+  function clearEditingNameHighlight() {
+    document.querySelectorAll(".editing-name").forEach(function(el) {
+      el.classList.remove("editing-name");
+    });
+  }
+  document.addEventListener("pointerdown", function(e) {
+    const inp = e.target.closest ? e.target.closest("input.p-name, #save-name-inp") : null;
+    const kbd = document.getElementById("turbo-ru-kbd");
+    if (inp && !inp.disabled) {
+      clearEditingNameHighlight();
+      inp.classList.add("editing-name");
+    } else if (kbd && kbd.style.display === "flex" && !e.target.closest("#turbo-ru-kbd")) {
+      clearEditingNameHighlight();
+    }
+  }, true);
+
+  document.addEventListener("pointerdown", function(e) {
+    const okBtn = e.target.closest ? e.target.closest("#turbo-ru-kbd .tr-key.act-ok") : null;
+    if (okBtn) clearEditingNameHighlight();
+  }, true);
+})();
+</script>
+<!-- TURBO_POLISH_V2_END -->
+<!-- TURBO_ALL_FIXES_FINAL_START -->
+<style>
+  /* 1. Заголовок подменю выхода строго в одну строку без переноса знака ? */
+  #modal-exit .m-title {
+    white-space: nowrap !important;
+    font-size: clamp(12.5px, 3.85vw, 17px) !important;
+    letter-spacing: -0.3px !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  /* 2. Наглухо скрываем любые элементы ландшафтного режима */
+  #land-left, #land-right, #land-rules {
+    display: none !important;
+  }
+
+  /* 3. Все строки таблицы лидеров после первых трёх (4..10 места) — строго в одну строку целиком */
+  #modal-leaders .lb-row:nth-child(n+4),
+  #modal-leaders .lb-row:nth-child(n+4) * {
+    white-space: nowrap !important;
+    line-height: 1.1 !important;
+  }
+  #modal-leaders .lb-row:nth-child(n+4) .lb-txt,
+  #modal-leaders .lb-row:nth-child(n+4) > div:nth-child(2) {
+    font-size: clamp(7.5px, 2.25vw, 11px) !important;
+    letter-spacing: -0.2px !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+</style>
+<script>
+(function() {
+  // А. Блокируем горизонтальный режим в настройках и памяти
+  if (typeof getCfg === "function" && typeof setCfg === "function") {
+    if (getCfg().orient !== "portrait") setCfg({ orient: "portrait" });
+    const _origGetCfg = getCfg;
+    getCfg = function() {
+      const c = _origGetCfg.apply(this, arguments);
+      c.orient = "portrait";
+      return c;
+    };
+    const _origSetCfg = setCfg;
+    setCfg = function(patch) {
+      if (patch && typeof patch === "object") {
+        patch = Object.assign({}, patch, { orient: "portrait" });
+      }
+      return _origSetCfg.call(this, patch);
+    };
+  }
+
+  window.toggleOrientSetting = function() {};
+  if (window.Android && typeof window.Android.setOrient === "function") {
+    const _origAndroidOrient = window.Android.setOrient.bind(window.Android);
+    window.Android.setOrient = function() { return _origAndroidOrient("portrait"); };
+    _origAndroidOrient("portrait");
+  }
+
+  // Б. Физически удаляем строку с тумблером ориентации ("ГОРИЗОНТ / ВЕРТИКАЛЬНАЯ") из Настроек
+  function removeOrientToggleCompletely() {
+    const sw = document.getElementById("sw-orient");
+    if (sw) {
+      const row = sw.closest(".t-row");
+      if (row) row.remove();
+    }
+    const box = document.querySelector("#modal-settings .modal-box");
+    if (box) {
+      box.querySelectorAll(".t-row").forEach(function(r) {
+        if (/ГОРИЗОНТ|ВЕРТИКАЛ|ШИРИН|ВЫСОТ/i.test(r.textContent)) r.remove();
+      });
+    }
+  }
+  removeOrientToggleCompletely();
+
+  if (typeof syncSettingsUI === "function") {
+    const _origSync = syncSettingsUI;
+    syncSettingsUI = function() {
+      removeOrientToggleCompletely();
+      try { _origSync.apply(this, arguments); } catch (e) {}
+    };
+  }
+
+  const st = document.getElementById("stage");
+  if (st && st.classList.contains("land") && typeof buildUI === "function") {
+    buildUI();
+  }
+
+  // В. Однострочное форматирование мест 4-10 в Таблице лидеров
+  function flattenLbRowsAfterTop3() {
+    const rows = document.querySelectorAll("#modal-leaders .lb-row");
+    rows.forEach(function(row, idx) {
+      if (idx >= 3) {
+        row.querySelectorAll("br").forEach(function(br) { br.replaceWith(" "); });
+      }
+    });
+  }
+  const lbModal = document.getElementById("modal-leaders");
+  if (lbModal) {
+    new MutationObserver(flattenLbRowsAfterTop3).observe(lbModal, { childList: true, subtree: true });
+  }
+  flattenLbRowsAfterTop3();
+
+  // Г. Возврат обратно в Таблицу лидеров при нажатии на крестик во время просмотра лидерской игры
+  let cameFromLeaderboard = false;
+  document.addEventListener("click", function(e) {
+    const row = e.target.closest ? e.target.closest("#modal-leaders .lb-row") : null;
+    if (row && !e.target.closest("button, .lb-del, [class*='del']")) {
+      cameFromLeaderboard = true;
+    }
+  }, true);
+
+  function wrapExitToLeaderboard(fnName) {
+    if (typeof window[fnName] === "function") {
+      const _origFn = window[fnName];
+      window[fnName] = function() {
+        const wasVo = (typeof viewOnly !== "undefined") && viewOnly;
+        const res = _origFn.apply(this, arguments);
+        if (wasVo && cameFromLeaderboard) {
+          cameFromLeaderboard = false;
+          setTimeout(function() {
+            if (typeof openLeaderboard === "function") openLeaderboard();
+            else {
+              const lb = document.getElementById("modal-leaders");
+              if (lb) lb.style.display = "flex";
+            }
+          }, 40);
+        }
+        return res;
+      };
+    }
+  }
+  wrapExitToLeaderboard("exitViewOnly");
+  wrapExitToLeaderboard("closeViewOnly");
+  wrapExitToLeaderboard("showSplash");
+})();
+</script>
+<!-- TURBO_ALL_FIXES_FINAL_END -->
+<!-- TURBO_SETTINGS_WIDTH_START -->
+<style>
+  #modal-settings .modal-box {
+    width: min(94vw, 450px) !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    box-sizing: border-box !important;
+  }
+  #modal-settings .t-row {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    gap: 12px !important;
+  }
+  #modal-settings .t-lbl {
+    font-size: clamp(11px, 3.1vw, 13.5px) !important;
+  }
+</style>
+<!-- TURBO_SETTINGS_WIDTH_END -->
+<!-- TURBO_AUTO_RESET_FINISHED_START -->
+<script>
+(function() {
+  function isTrulyFinishedGame() {
+    if (typeof gameAwarded !== "undefined" && gameAwarded === true) return true;
+    if (typeof grid === "undefined" || !Array.isArray(grid) || grid.length < 16) return false;
+
+    // Проверяем всех активных игроков (у кого заполнена хотя бы одна ячейка)
+    let activePlayersCount = 0;
+    let allActiveFilled = true;
+
+    for (let p = 0; p < 4; p++) {
+      let filledCount = 0;
+      for (let r = 0; r < 16; r++) {
+        for (let sub = 0; sub < 3; sub++) {
+          const val = String((grid[r] && grid[r][p * 3 + sub]) || "").trim();
+          if (val !== "") filledCount++;
+        }
+      }
+      if (filledCount > 0) {
+        activePlayersCount++;
+        if (filledCount < 48) {
+          allActiveFilled = false;
+        }
+      }
+    }
+
+    if (activePlayersCount === 0 || !allActiveFilled) return false;
+
+    // Все ячейки активных игроков заполнены — проверяем, есть ли итог > 200
+    let hasOver200 = false;
+    document.querySelectorAll("#port-grid .calc.gtotal").forEach(function(el) {
+      const val = parseInt(String(el.textContent || "").trim(), 10);
+      if (!isNaN(val) && val > 200) hasOver200 = true;
+    });
+
+    return hasOver200;
+  }
+
+  if (typeof closeSplash === "function") {
+    const _origCloseSplash = closeSplash;
+    closeSplash = function() {
+      const res = _origCloseSplash.apply(this, arguments);
+      if ((typeof viewOnly === "undefined" || !viewOnly) && isTrulyFinishedGame()) {
+        if (typeof resetGame === "function") resetGame();
+        if (typeof saveAuto === "function") saveAuto();
+        if (typeof refreshAll === "function") refreshAll();
+      }
+      return res;
+    };
+  }
+})();
+</script>
+<!-- TURBO_AUTO_RESET_FINISHED_END -->
+<!-- TURBO_CLICK_ROUND1_START -->
 <style>
   body.leader-view-active #port-kbd-overlay { display: none !important; }
 </style>
 <script>
 (function() {
-  // 1. Полное стирание всей ячейки одним нажатием на кнопку стереть (bksp)
-  let skipAutoOnce = false;
-  function handleFullClearKey(e) {
-    const bkspBtn = e.target.closest ? e.target.closest('.vkey[data-kind="bksp"]') : null;
-    if (!bkspBtn) return;
-    if (typeof viewOnly !== "undefined" && viewOnly) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-
-    if (typeof selR !== "undefined" && typeof selC !== "undefined" && selR >= 0 && selC >= 0) {
-      if (typeof grid !== "undefined" && grid[selR]) {
-        skipAutoOnce = true;
-        grid[selR][selC] = "";
-        if (typeof playKeySound === "function") playKeySound(false);
-        if (typeof refreshAll === "function") refreshAll();
-        if (typeof saveAuto === "function") saveAuto();
-        setTimeout(function() { skipAutoOnce = false; }, 100);
-      }
-    }
-  }
-  document.addEventListener("pointerdown", handleFullClearKey, { capture: true, passive: false });
-  document.addEventListener("click", handleFullClearKey, { capture: true, passive: false });
-
-  // 2. Мгновенное автодополнение СТРИТ-М (1->15, 3->30), СТРИТ-Б (2->20, 4->40) и ПОКЕР (5..9->50..90, 2->200, 10..20->100..200)
-  function autoCompleteTabletCombo(r, c) {
-    if (skipAutoOnce) return;
-    if (typeof grid === "undefined" || !grid[r] || grid[r][c] === undefined) return;
-    const raw = String(grid[r][c] || "").trim();
-    if (!raw || raw === "0") return;
-
-    let nextVal = null;
-    if (r === 11) {
-      if (raw === "1") nextVal = "15";
-      else if (raw === "3") nextVal = "30";
-    } else if (r === 12) {
-      if (raw === "2") nextVal = "20";
-      else if (raw === "4") nextVal = "40";
-    } else if (r === 13) {
-      if (["5", "6", "7", "8", "9"].includes(raw)) nextVal = raw + "0";
-      else if (raw === "2") nextVal = "200";
-      else if (["10", "12", "14", "16", "18", "20"].includes(raw)) nextVal = raw + "0";
-    }
-
-    if (nextVal !== null && grid[r][c] !== nextVal) {
-      grid[r][c] = nextVal;
-    }
-  }
-
-  if (typeof refreshAll === "function") {
-    const _origRefresh = refreshAll;
-    refreshAll = function() {
-      if (!skipAutoOnce && typeof selR !== "undefined" && typeof selC !== "undefined" && selR >= 0 && selC >= 0) {
-        autoCompleteTabletCombo(selR, selC);
-      }
-      return _origRefresh.apply(this, arguments);
-    };
-  }
-
-  // 3. Очистка доигранной партии + возврат на 1-й раунд
   function clickToFirstRound() {
     const btn = document.getElementById("port-rnd-btn");
     if (!btn) return;
@@ -1270,49 +1792,28 @@ exitLeaderView = function() {
     }
   }
 
-  function isFinishedTabletGame() {
-    if (typeof viewOnly !== "undefined" && viewOnly) return false;
-    if (typeof grid === "undefined" || !Array.isArray(grid) || grid.length < 16) return false;
-    let activeP = 0, finishedP = 0;
-    for (let p = 0; p < 4; p++) {
-      let filled = 0;
-      for (let r = 0; r < 16; r++) {
-        for (let s = 0; s < 3; s++) {
-          if (String((grid[r] && grid[r][p * 3 + s]) || "").trim() !== "") filled++;
-        }
-      }
-      if (filled > 0) {
-        activeP++;
-        if (filled === 48) finishedP++;
-      }
-    }
-    return activeP > 0 && activeP === finishedP;
-  }
-
+  // 1. При нажатии кнопки СБРОС — переключаем на 1-й раунд
   document.addEventListener("click", function(e) {
-    if (e.target.closest && e.target.closest('img[src*="port_reset"], img[src*="btn_dice1"]')) {
+    if (e.target.closest && e.target.closest('img[src*="port_reset"]')) {
       setTimeout(clickToFirstRound, 30);
     }
   }, true);
 
+  // 2. При возврате из главного меню в пустую таблицу — переключаем на 1-й раунд
   const sp = document.getElementById("splash");
   if (sp) {
     new MutationObserver(function() {
-      if (isFinishedTabletGame()) {
-        if (typeof resetGame === "function") resetGame();
-        if (typeof saveAuto === "function") saveAuto();
-        setTimeout(clickToFirstRound, 30);
-      } else if (sp.style.display === "none") {
+      if (sp.style.display === "none") {
         setTimeout(function() {
-          const anyCell = Array.from(document.querySelectorAll("#port-grid .cell, #land-left .cell")).some(el => el.textContent.trim() !== "");
-          const anyTot = Array.from(document.querySelectorAll(".calc.gtotal")).some(el => el.textContent.trim() !== "");
+          const anyCell = Array.from(document.querySelectorAll("#port-grid .cell")).some(el => el.textContent.trim() !== "");
+          const anyTot = Array.from(document.querySelectorAll("#port-grid .calc.gtotal")).some(el => el.textContent.trim() !== "");
           if (!anyCell && !anyTot) clickToFirstRound();
         }, 50);
       }
     }).observe(sp, { attributes: true, attributeFilter: ["style"] });
   }
 
-  // 4. Скрытие клавиатуры и возврат в Таблицу лидеров при нажатии на красный крестик
+  // 3. Возврат в Таблицу лидеров по крестику и скрытие клавиатуры при просмотре
   setInterval(function() {
     const lc = document.getElementById("leader-close");
     const isV = (typeof viewOnly !== "undefined" && viewOnly) || (lc && lc.style.display !== "none" && lc.style.display !== "");
@@ -1341,84 +1842,61 @@ exitLeaderView = function() {
   });
 })();
 </script>
-<!-- TABLET_FULL_SUITE_END -->
+<!-- TURBO_CLICK_ROUND1_END -->
 
 
 
-<style id="ios-v20-clean">
-html, body {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  background: #000 !important;
-  touch-action: manipulation !important;
-}
-#splash, #root, #stage, #stage.port, #port-grid {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  margin: 0 !important;
-  overflow: hidden !important;
-}
-html.ios-standalone #splash,
-html.ios-standalone #root {
+<style id="v21-fix-css">
+#sp-fs, #sp-fs-btn { display: none !important; }
+
+html.ios-standalone #splash, html.ios-standalone #root, html.ios-standalone #rules-full-overlay {
   top: calc(env(safe-area-inset-top, 59px) + 20px) !important;
   height: calc(100dvh - env(safe-area-inset-top, 59px) - 20px) !important;
 }
-#splash-img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: fill !important;
-  pointer-events: none !important;
+html, body, #splash, #root, #stage, #stage.port, #port-grid {
+  width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important;
 }
-#sp-fs, #sp-fs-btn { display: none !important; }
-#modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
-#lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
-#lbl-sum-yes { text-align: right !important; }
-#lbl-sum-no { text-align: left !important; }
-
-/* Выравнивание кубиков в 1 ровную колонну от правого края в портретной таблице */
+#splash-img { width: 100% !important; height: 100% !important; object-fit: fill !important; }
+#splash-hint {
+  left: 17% !important; right: 17% !important; width: 66% !important;
+  font-size: clamp(10px, 2.9vw, 14px) !important; line-height: 1.15 !important; text-align: center !important;
+}
 #port-grid { grid-template-columns: 48% repeat(4, 13%) !important; }
 #port-grid .lbl-cell.lbl-yel {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 0 3px !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  padding: 0 2px !important; box-sizing: border-box !important; overflow: hidden !important;
 }
 #port-grid .lbl-dice {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  margin-left: auto !important;
-  flex-shrink: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: flex-end !important;
+  margin-left: auto !important; flex-shrink: 0 !important;
 }
-#port-grid .lbl-dice svg { max-width: 16px !important; max-height: 16px !important; }
-
-/* Защита от растягивания при случайном повороте iPhone */
+#port-grid .lbl-dice svg { max-width: 15px !important; max-height: 15px !important; }
+#rules-full-overlay, #rules-body, .rules-scroll {
+  overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important;
+}
+#modal-exit .modal-title, #modal-exit h2, #modal-exit h3 {
+  font-size: clamp(14px, 4.1vw, 18px) !important; white-space: nowrap !important;
+}
+#modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
+#lbl-sum-yes, #lbl-sum-no {
+  font-family: 'BookmanLocal', Georgia, serif !important;
+  font-size: 13px !important; font-weight: 900 !important; line-height: 1.25 !important; white-space: nowrap !important;
+}
+#lbl-sum-yes { text-align: right !important; }
+#lbl-sum-no { text-align: left !important; }
 @media screen and (orientation: landscape) {
   #splash, #root {
-    position: fixed !important;
-    width: 100vh !important;
-    height: 100vw !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) rotate(-90deg) !important;
-    transform-origin: center center !important;
+    position: fixed !important; width: 100vh !important; height: 100vw !important;
+    top: 50% !important; left: 50% !important;
+    transform: translate(-50%, -50%) rotate(-90deg) !important; transform-origin: center center !important;
   }
 }
 </style>
-<script id="ios-v20-js">
+<script id="v21-fix-js">
 (function() {
+  const IS_IOS = true;
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) document.documentElement.classList.add("ios-standalone");
+  if (IS_IOS && isStandalone) document.documentElement.classList.add("ios-standalone");
 
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
@@ -1433,6 +1911,18 @@ html.ios-standalone #root {
   if (typeof setCfg === "function") {
     const _s = setCfg;
     setCfg = function(p) { if (p && typeof p === "object") { p.auto = true; p.autoNext = true; p.autoStep = true; p.orient = "portrait"; } return _s(p); };
+  }
+  if (!IS_IOS && screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(()=>{});
+
+  function setCorrectSplash() {
+    const img = document.getElementById("splash-img");
+    if (!img) return;
+    img.src = (IS_IOS && !isStandalone) ? "splash_port.png" : "Zastavka.png";
+  }
+
+  if (typeof applySplashLayout === "function") {
+    const _origL = applySplashLayout;
+    applySplashLayout = function() { _origL.apply(this, arguments); setCorrectSplash(); };
   }
 
   function cleanSettings() {
@@ -1451,26 +1941,39 @@ html.ios-standalone #root {
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  function syncView() {
+  function wakeScreen() {
     window.scrollTo(0, 0);
-    const img = document.getElementById("splash-img");
-    if (img) img.src = isStandalone ? "Zastavka.png" : "splash_port.png";
-    if (typeof applySplashLayout === "function") applySplashLayout("portrait");
+    setCorrectSplash();
     if (typeof buildUI === "function") buildUI();
     if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
   }
 
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(syncView, 60); });
-  window.addEventListener("pageshow", () => setTimeout(syncView, 60));
-  window.addEventListener("orientationchange", () => { setTimeout(syncView, 150); setTimeout(syncView, 350); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wakeScreen, 60); });
+  window.addEventListener("pageshow", () => setTimeout(wakeScreen, 60));
+  window.addEventListener("orientationchange", () => { setTimeout(wakeScreen, 150); setTimeout(wakeScreen, 350); });
 
   window.addEventListener("DOMContentLoaded", () => {
-    syncView();
+    setCorrectSplash();
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
+
+    if (!IS_IOS) {
+      const sp = document.getElementById("splash");
+      if (sp && !document.getElementById("sp-fs-btn")) {
+        const btn = document.createElement("div");
+        btn.id = "sp-fs-btn";
+        btn.innerHTML = '<svg width="62%" height="62%" viewBox="0 0 24 24" fill="none" stroke="#F5D77F" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const d = document.documentElement;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+          else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        };
+        sp.appendChild(btn);
+      }
+    }
   });
 })();
 </script>
-</body>
-</html>
+</body></html>
