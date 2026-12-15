@@ -1844,23 +1844,14 @@ exitLeaderView = function() {
 </script>
 <!-- TURBO_CLICK_ROUND1_END -->
 
-
-<style id="v22-fix-css">
-
-#sp-fs-btn {
-  position: absolute; top: 2.2%; right: 2.5%;
-  width: clamp(42px, 6vh, 60px); height: clamp(42px, 6vh, 60px);
-  background: rgba(15,15,15,0.78); border: 2.5px solid rgba(245,215,127,0.88);
-  border-radius: 12px; display: flex; align-items: center; justify-content: center;
-  cursor: pointer; z-index: 950;
-}
-
+<style id="mob-v23-clean">
 html, body, #splash, #root, #stage, #stage.port, #port-grid {
-  width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
 }
 #splash-img { width: 100% !important; height: 100% !important; object-fit: fill !important; }
-
-/* Пункт 2: Чёткое центрирование надписи строго между кнопками без сдвига translateX */
 #splash-hint {
   left: 18% !important;
   right: 18% !important;
@@ -1869,10 +1860,14 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   font-size: clamp(10px, 2.8vw, 13.5px) !important;
   line-height: 1.15 !important;
   text-align: center !important;
-  white-space: normal !important;
 }
-
-/* Пункт 3: Кубики школы в ровную колонку справа и точные шрифты */
+#sp-fs-btn {
+  position: absolute; top: 2.2%; right: 2.5%;
+  width: clamp(42px, 6vh, 60px); height: clamp(42px, 6vh, 60px);
+  background: rgba(15,15,15,0.78); border: 2.5px solid rgba(245,215,127,0.88);
+  border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 950;
+}
 #port-grid { grid-template-columns: 48% repeat(4, 13%) !important; }
 #port-grid .lbl-cell.lbl-yel {
   display: flex !important; align-items: center !important; justify-content: space-between !important;
@@ -1883,18 +1878,6 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   margin-left: auto !important; flex-shrink: 0 !important;
 }
 #port-grid .lbl-dice svg { max-width: 15px !important; max-height: 15px !important; }
-
-/* Пункт 4: Плавный скролл в Правилах игры */
-#rules-full-overlay, #rules-body, .rules-scroll {
-  overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important;
-}
-
-/* Пункт 6: Заголовок окна выхода в 1 строку */
-#modal-exit .modal-title, #modal-exit h2, #modal-exit h3 {
-  font-size: clamp(14px, 4.1vw, 18px) !important; white-space: nowrap !important;
-}
-
-/* Пункт 7: Подписи тумблера в Настройках строго в 2 строки */
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no {
   font-family: 'BookmanLocal', Georgia, serif !important;
@@ -1902,27 +1885,14 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
 }
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
-
-@media screen and (orientation: landscape) {
-  #splash, #root {
-    position: fixed !important; width: 100vh !important; height: 100vw !important;
-    top: 50% !important; left: 50% !important;
-    transform: translate(-50%, -50%) rotate(-90deg) !important; transform-origin: center center !important;
-  }
-}
 </style>
-<script id="v22-fix-js">
+<script id="mob-v23-js">
 (function() {
-  const IS_IOS = false;
-  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (IS_IOS && isStandalone) document.documentElement.classList.add("ios-standalone");
-
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
     c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "portrait";
     localStorage.setItem("poker_cfg", JSON.stringify(c));
   } catch(e) {}
-
   if (typeof getCfg === "function") {
     const _g = getCfg;
     getCfg = function() { const c = _g(); c.auto = true; c.autoNext = true; c.autoStep = true; c.orient = "portrait"; return c; };
@@ -1931,18 +1901,7 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
     const _s = setCfg;
     setCfg = function(p) { if (p && typeof p === "object") { p.auto = true; p.autoNext = true; p.autoStep = true; p.orient = "portrait"; } return _s(p); };
   }
-  if (!IS_IOS && screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(()=>{});
-
-  function setCorrectSplash() {
-    const img = document.getElementById("splash-img");
-    if (!img) return;
-    img.src = (IS_IOS && !isStandalone) ? "splash_port.png" : "Zastavka.png";
-  }
-
-  if (typeof applySplashLayout === "function") {
-    const _origL = applySplashLayout;
-    applySplashLayout = function() { _origL.apply(this, arguments); setCorrectSplash(); };
-  }
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(()=>{});
 
   function cleanSettings() {
     const box = document.querySelector("#modal-settings .modal-box");
@@ -1960,37 +1919,23 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  function wakeScreen() {
-    window.scrollTo(0, 0);
-    setCorrectSplash();
-    if (typeof buildUI === "function") buildUI();
-    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
-  }
-
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wakeScreen, 60); });
-  window.addEventListener("pageshow", () => setTimeout(wakeScreen, 60));
-  window.addEventListener("orientationchange", () => { setTimeout(wakeScreen, 150); setTimeout(wakeScreen, 350); });
-
   window.addEventListener("DOMContentLoaded", () => {
-    setCorrectSplash();
     cleanSettings();
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
 
-    if (!IS_IOS) {
-      const sp = document.getElementById("splash");
-      if (sp && !document.getElementById("sp-fs-btn")) {
-        const btn = document.createElement("div");
-        btn.id = "sp-fs-btn";
-        btn.innerHTML = '<svg width="62%" height="62%" viewBox="0 0 24 24" fill="none" stroke="#F5D77F" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const d = document.documentElement;
-          if (!document.fullscreenElement && !document.webkitFullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
-          else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        };
-        sp.appendChild(btn);
-      }
+    const sp = document.getElementById("splash");
+    if (sp && !document.getElementById("sp-fs-btn")) {
+      const btn = document.createElement("div");
+      btn.id = "sp-fs-btn";
+      btn.innerHTML = '<svg width="62%" height="62%" viewBox="0 0 24 24" fill="none" stroke="#F5D77F" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const d = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d);
+        else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      };
+      sp.appendChild(btn);
     }
   });
 })();
