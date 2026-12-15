@@ -1845,8 +1845,7 @@ exitLeaderView = function() {
 <!-- TURBO_CLICK_ROUND1_END -->
 
 
-
-<style id="v21-fix-css">
+<style id="v22-fix-css">
 
 #sp-fs-btn {
   position: absolute; top: 2.2%; right: 2.5%;
@@ -1860,10 +1859,20 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important;
 }
 #splash-img { width: 100% !important; height: 100% !important; object-fit: fill !important; }
+
+/* Пункт 2: Чёткое центрирование надписи строго между кнопками без сдвига translateX */
 #splash-hint {
-  left: 17% !important; right: 17% !important; width: 66% !important;
-  font-size: clamp(10px, 2.9vw, 14px) !important; line-height: 1.15 !important; text-align: center !important;
+  left: 18% !important;
+  right: 18% !important;
+  width: 64% !important;
+  transform: none !important;
+  font-size: clamp(10px, 2.8vw, 13.5px) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  white-space: normal !important;
 }
+
+/* Пункт 3: Кубики школы в ровную колонку справа и точные шрифты */
 #port-grid { grid-template-columns: 48% repeat(4, 13%) !important; }
 #port-grid .lbl-cell.lbl-yel {
   display: flex !important; align-items: center !important; justify-content: space-between !important;
@@ -1874,12 +1883,18 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   margin-left: auto !important; flex-shrink: 0 !important;
 }
 #port-grid .lbl-dice svg { max-width: 15px !important; max-height: 15px !important; }
+
+/* Пункт 4: Плавный скролл в Правилах игры */
 #rules-full-overlay, #rules-body, .rules-scroll {
   overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; touch-action: pan-y !important;
 }
+
+/* Пункт 6: Заголовок окна выхода в 1 строку */
 #modal-exit .modal-title, #modal-exit h2, #modal-exit h3 {
   font-size: clamp(14px, 4.1vw, 18px) !important; white-space: nowrap !important;
 }
+
+/* Пункт 7: Подписи тумблера в Настройках строго в 2 строки */
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no {
   font-family: 'BookmanLocal', Georgia, serif !important;
@@ -1887,6 +1902,7 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
 }
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
+
 @media screen and (orientation: landscape) {
   #splash, #root {
     position: fixed !important; width: 100vh !important; height: 100vw !important;
@@ -1895,7 +1911,7 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   }
 }
 </style>
-<script id="v21-fix-js">
+<script id="v22-fix-js">
 (function() {
   const IS_IOS = false;
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
@@ -1979,4 +1995,5 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
   });
 })();
 </script>
-</body></html>
+</body>
+</html>
