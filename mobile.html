@@ -948,7 +948,7 @@ function toggleOrientSetting() { const no = getCfg().orient==="portrait"?"landsc
 function toggleStepSetting() { setCfg({autoStep:!getCfg().autoStep}); syncSettingsUI(); }
 function toggleSoundSetting() { const n=!getCfg().keySound; setCfg({keySound:n}); if (n) playKeySound(true); syncSettingsUI(); buildUI(); }
 function openExitMenu() { if (!viewOnly) { playFadeMusic("exit.mp3"); openModal("modal-exit"); } }
-function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit"&&window.Android) Android.exitApp(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
+function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit") showSplash(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
 function getSlots() { try { const d=JSON.parse(localStorage.getItem("poker_slots")||"null"); return Array.isArray(d)&&d.length===10?d:Array(10).fill(null); } catch(e){ return Array(10).fill(null); } }
 function setSlots(s) { localStorage.setItem("poker_slots",JSON.stringify(s)); }
 let slotsMode="save";
@@ -1844,7 +1844,7 @@ exitLeaderView = function() {
 </script>
 <!-- TURBO_CLICK_ROUND1_END -->
 
-<style id="mob-v23-clean">
+<style id="mob-v25-clean">
 html, body, #splash, #root, #stage, #stage.port, #port-grid {
   width: 100vw !important;
   height: 100dvh !important;
@@ -1886,7 +1886,7 @@ html, body, #splash, #root, #stage, #stage.port, #port-grid {
 #lbl-sum-yes { text-align: right !important; }
 #lbl-sum-no { text-align: left !important; }
 </style>
-<script id="mob-v23-js">
+<script id="mob-v25-js">
 (function() {
   try {
     const c = JSON.parse(localStorage.getItem("poker_cfg") || "{}");
