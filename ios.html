@@ -2291,5 +2291,44 @@ html.ios-standalone, html.ios-standalone body, html.ios-standalone #splash {
   window.addEventListener("orientationchange", () => { setTimeout(wakeScreen, 150); setTimeout(wakeScreen, 350); });
 })();
 </script>
+
+<style id="ios-v33-school-fix">
+#port-grid .lbl-cell.lbl-yel {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 2px !important;
+  padding: 0 2px !important;
+  overflow: hidden !important;
+}
+#port-grid .lbl-title {
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+  font-size: clamp(10.5px, 2.9vw, 13.5px) !important;
+}
+#port-grid .lbl-hint {
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+  margin-left: auto !important;
+  margin-right: 2px !important;
+  padding: 0px 2px !important;
+  font-size: clamp(7.8px, 2.15vw, 10px) !important;
+  letter-spacing: -0.3px !important;
+  white-space: nowrap !important;
+}
+#port-grid .lbl-dice {
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  height: 76% !important;
+}
+#port-grid .lbl-dice svg {
+  height: 100% !important;
+  width: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+}
+</style>
 </body>
 </html>
