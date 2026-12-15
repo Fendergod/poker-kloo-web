@@ -1880,5 +1880,15 @@ html, body, #root, #stage { height: 100dvh !important; max-height: 100dvh !impor
   }
 })();
 </script>
+
+<style id="mob-v30-final">
+[onclick*="exitChoice('menu')"], [onclick*='exitChoice("menu")'] { display: none !important; }
+#modal-settings .t-row:has(#sw-theme),
+#modal-settings .t-row:has(#sw-orient),
+#modal-settings .t-row:has(#sw-step),
+#modal-settings .t-row:has(#sw-snd) {
+  display: none !important;
+}
+</style>
 </body>
 </html>
