@@ -2277,10 +2277,33 @@ html:not(.ios-standalone) #splash-hint {
 
 /* В ярлыке (standalone): работает 100% оригинальный CSS эталона v40 без единого изменения! */
 </style>
-<script id="ios-v40-clean-rotate">
+<script id="ios-v41-clean-rotate">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
   if (isStandalone) document.documentElement.classList.add("ios-standalone");
+
+  let lockedSchoolFs = null;
+
+  function captureAndLockSchoolMetrics() {
+    if (window.innerHeight < window.innerWidth) return;
+    const hints = document.querySelectorAll("#port-grid .lbl-hint");
+    const titles = document.querySelectorAll("#port-grid .lbl-title");
+    if (!hints.length) return;
+    if (!lockedSchoolFs) {
+      lockedSchoolFs = {
+        hint: getComputedStyle(hints[0]).fontSize,
+        title: titles.length ? getComputedStyle(titles[0]).fontSize : null
+      };
+    }
+    hints.forEach(el => {
+      el.style.setProperty("font-size", lockedSchoolFs.hint, "important");
+      el.style.setProperty("padding", "1px 3px", "important");
+      el.style.setProperty("margin-right", "3px", "important");
+    });
+    if (lockedSchoolFs.title) {
+      titles.forEach(el => el.style.setProperty("font-size", lockedSchoolFs.title, "important"));
+    }
+  }
 
   function resetAfterRotate() {
     if (window.innerHeight >= window.innerWidth) {
@@ -2294,16 +2317,21 @@ html:not(.ios-standalone) #splash-hint {
         setTimeout(fitStage, 120);
         setTimeout(fitStage, 300);
       }
+      captureAndLockSchoolMetrics();
+      setTimeout(captureAndLockSchoolMetrics, 150);
+      setTimeout(captureAndLockSchoolMetrics, 350);
       if (typeof adjustAllNames === "function") setTimeout(adjustAllNames, 150);
     }
   }
+
+  window.addEventListener("load", () => setTimeout(captureAndLockSchoolMetrics, 150));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(resetAfterRotate, 80); });
   window.addEventListener("pageshow", () => setTimeout(resetAfterRotate, 80));
   window.addEventListener("orientationchange", resetAfterRotate);
   window.addEventListener("resize", () => {
     if (window.innerHeight >= window.innerWidth) {
-      clearTimeout(window._v40R);
-      window._v40R = setTimeout(resetAfterRotate, 160);
+      clearTimeout(window._v41R);
+      window._v41R = setTimeout(resetAfterRotate, 160);
     }
   });
 })();
