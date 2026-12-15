@@ -579,7 +579,7 @@ function stopMusic() { if (fadeInt) { clearInterval(fadeInt); fadeInt = null; } 
 function playFadeMusic(src) {
   stopMusic(); if (getCfg().muted) return;
   try {
-    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{ try { if(typeof setCfg==="function") setCfg({muted:true}); if(typeof syncSettingsUI==="function") syncSettingsUI(); } catch(e){} });
+    bgmAudio = new Audio(src); bgmAudio.loop = true; bgmAudio.volume = 0.25; bgmAudio.play().catch(()=>{});
     fadeInt = setInterval(()=>{ if (!bgmAudio) return clearInterval(fadeInt); if (bgmAudio.volume < 0.85) bgmAudio.volume = Math.min(0.85, bgmAudio.volume + 0.05); else clearInterval(fadeInt); }, 60);
   } catch(e) {}
 }
@@ -1000,7 +1000,7 @@ function toggleOrientSetting() { const no = getCfg().orient==="portrait"?"landsc
 function toggleStepSetting() { setCfg({autoStep:!getCfg().autoStep}); syncSettingsUI(); }
 function toggleSoundSetting() { const n=!getCfg().keySound; setCfg({keySound:n}); if (n) playKeySound(true); syncSettingsUI(); buildUI(); }
 function openExitMenu() { if (!viewOnly) { playFadeMusic("exit.mp3"); openModal("modal-exit"); } }
-function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit") showSplash(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
+function exitChoice(a) { closeModal("modal-exit"); stopMusic(); if (a==="exit"&&window.Android) Android.exitApp(); else if (a==="menu") showSplash(); else if (a==="save") openSlots("save"); else if (a==="load") openSlots("load"); }
 function getSlots() { try { const d=JSON.parse(localStorage.getItem("poker_slots")||"null"); return Array.isArray(d)&&d.length===10?d:Array(10).fill(null); } catch(e){ return Array(10).fill(null); } }
 function setSlots(s) { localStorage.setItem("poker_slots",JSON.stringify(s)); }
 let slotsMode="save";
@@ -1922,6 +1922,43 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
+<style id="ios-v14-master-fix">
+html, body {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000000 !important;
+  touch-action: manipulation !important;
+}
+#splash {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background-size: cover !important;
+  background-position: center center !important;
+}
+#root {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 59px) + 20px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: calc(100% - env(safe-area-inset-top, 59px) - 20px) !important;
+  background: #000000 !important;
+  box-shadow: 0 0 0 100vmax #000000 !important;
+}
+#stage, #stage.port, #port-grid {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+}
+</style>
 <script>
 // Блокируем выезд системной клавиатуры и сдвиг экрана iOS при работе с нарисованной клавиатурой имён
 (function() {
@@ -1940,6 +1977,19 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
+<style id="ios-v15-kbd-fix">
+#turbo-ru-kbd {
+  bottom: -4px !important;
+  padding-top: 6px !important;
+  padding-bottom: 10px !important;
+  background: #181A1F !important;
+}
+#turbo-ru-kbd button {
+  min-height: 44px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+</style>
 <script>
 // Окрашиваем системную зону под полоской Home в жёлтый (#FFF200) при открытии Правил и обратно в чёрный при закрытии
 (function() {
@@ -1958,70 +2008,213 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
-<style id="v29-ios-css">
-#sp-fs, #sp-fs-btn { display: none !important; }
-#splash-hint { font-size: clamp(9.5px, 2.7vw, 13.5px) !important; line-height: 1.15 !important; }
-#lbl-sum-yes, #lbl-sum-no { white-space: nowrap !important; font-size: 12.5px !important; line-height: 1.25 !important; }
-html:not(.ios-standalone), html:not(.ios-standalone) body, html:not(.ios-standalone) #splash {
-  background: #0b0704 url("splash_port.png") center center / 100% 100% no-repeat !important;
-}
-html:not(.ios-standalone) #splash, html:not(.ios-standalone) #root, html:not(.ios-standalone) #rules-full-overlay {
-  top: 0px !important; height: 100dvh !important;
-}
-html.ios-standalone, html.ios-standalone body, html.ios-standalone #splash {
-  background: #0b0704 url("Zastavka.png") center center / 100% 100% no-repeat !important;
-}
-@media screen and (orientation: landscape) {
-  #splash, #root {
-    position: fixed !important; width: 100vh !important; height: 100vw !important;
-    top: 50% !important; left: 50% !important;
-    transform: translate(-50%, -50%) rotate(-90deg) !important; transform-origin: center center !important;
-  }
-}
-</style>
-<script id="v29-ios-js">
+<script id="ios-v20-master-grid">
 (function() {
-  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-  if (isStandalone) document.documentElement.classList.add("ios-standalone");
-  function wakeScreen() {
-    window.scrollTo(0, 0);
-    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
-    if (typeof adjustAllNames === "function") adjustAllNames();
+  const targetNames = new Set([
+    "ЕДИНИЦЫ","ДВОЙКИ","ТРОЙКИ","ЧЕТВЕРКИ","ПЯТЕРКИ","ШЕСТЕРКИ",
+    "ПАРА","2 ПАРЫ","СЕТ","КАРЕ","ФУЛ ХАУС","СТРИТ-М","СТРИТ-Б","ПОКЕР","СУММА","ШАНС"
+  ]);
+
+  function applyPortGridAndFonts() {
+    const pg = document.getElementById('port-grid');
+    if (!pg) return;
+
+    const kbdBtns = pg.querySelectorAll('.kp-btn, [data-kp]');
+    let kbdVisible = false;
+    kbdBtns.forEach(b => {
+      if (b.offsetParent !== null && getComputedStyle(b).display !== 'none') kbdVisible = true;
+    });
+
+    if (kbdVisible) {
+      pg.style.setProperty('grid-template-rows', '1.35fr 1.1fr repeat(23, minmax(0, 1fr))', 'important');
+    } else {
+      // Все 17 строк игр (ЕДИНИЦЫ..ШАНС включая ШКОЛУ) получают абсолютно одинаковую эталонную высоту 1fr
+      pg.style.setProperty('grid-template-rows', '1.35fr 1.1fr repeat(17, minmax(0, 1fr)) 0.82fr 0.82fr 0.9fr 0.95fr', 'important');
+    }
+
+    // Увеличиваем шрифт названий игр в Школе (ЕДИНИЦЫ–ШЕСТЕРКИ) и от ПАРА до ШАНС
+    pg.querySelectorAll('div, span').forEach(el => {
+      if (el.children.length === 0 && targetNames.has(el.textContent.trim())) {
+        el.style.setProperty('font-size', 'clamp(15px, 2.55vh, 22px)', 'important');
+        el.style.setProperty('line-height', '1.05', 'important');
+      }
+    });
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wakeScreen, 60); });
-  window.addEventListener("pageshow", () => setTimeout(wakeScreen, 60));
-  window.addEventListener("orientationchange", () => { setTimeout(wakeScreen, 150); setTimeout(wakeScreen, 350); });
+
+  const obs = new MutationObserver(applyPortGridAndFonts);
+  window.addEventListener('DOMContentLoaded', () => {
+    applyPortGridAndFonts();
+    const root = document.getElementById('root');
+    if (root) obs.observe(root, { childList: true, subtree: true, attributes: true });
+    setTimeout(applyPortGridAndFonts, 100);
+    setTimeout(applyPortGridAndFonts, 400);
+  });
+  window.addEventListener('click', () => setTimeout(applyPortGridAndFonts, 20), true);
 })();
 </script>
 
-<style id="ios-v39-exact-v40-standalone">
-/* Браузерный iPhone: проверенная компактная фиксация */
-html:not(.ios-standalone) #port-grid .lbl-dice {
-  flex-shrink: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-}
-html:not(.ios-standalone) #port-grid .lbl-dice svg {
-  width: 14.5px !important;
-  height: 14.5px !important;
-  max-width: 14.5px !important;
-  max-height: 14.5px !important;
-  flex-shrink: 0 !important;
-}
-html:not(.ios-standalone) #port-grid .lbl-hint {
-  font-size: 8.5px !important;
-  padding: 0 2px !important;
-  margin-right: 2px !important;
-  letter-spacing: -0.2px !important;
-  white-space: nowrap !important;
-}
+<script id="ios-v22-dbltap-fix">
+(function() {
+  // 1. Двойной тап по круглой кнопке клавиатуры (#port-kbd-btn) -> блокировка клавиатуры
+  let lastKbdBtnTime = 0;
+  document.addEventListener("touchend", function(e) {
+    const kbdBtn = e.target.closest("#port-kbd-btn");
+    if (kbdBtn) {
+      const now = Date.now();
+      if (now - lastKbdBtnTime < 380) {
+        e.preventDefault();
+        e.stopPropagation();
+        lastKbdBtnTime = 0;
+        if (typeof togglePortKbdLock === "function") togglePortKbdLock();
+      } else {
+        lastKbdBtnTime = now;
+      }
+    }
+  }, { capture: true, passive: false });
 
-/* Ярлык iPhone (standalone): 100% оригинальный рабочий стол и выравнивание кубиков 1..6 из эталона v40 */
-html.ios-standalone #port-grid {
+  // 2. Двойной тап по любой игровой ячейке -> перехватываем прямо внутри onPortCellClick(r, p)
+  function wrapPortCellDblTap() {
+    if (typeof onPortCellClick !== "function" || onPortCellClick._iosWrapped) return;
+    const _origPortClick = onPortCellClick;
+    let lastR = -1, lastP = -1, lastTime = 0;
+
+    onPortCellClick = function(r, p) {
+      const now = Date.now();
+      if (r === lastR && p === lastP && (now - lastTime < 420)) {
+        lastR = -1; lastP = -1; lastTime = 0;
+        if (typeof _portTapTimer !== "undefined") clearTimeout(_portTapTimer);
+        portKbdVis = false;
+        const pk = document.getElementById("port-kbd-overlay");
+        if (pk) pk.style.display = "none";
+        const c = p * 3 + (typeof portRound !== "undefined" ? portRound : 0);
+        if (typeof onCellDblClick === "function") {
+          onCellDblClick(r, c);
+        }
+        return;
+      }
+      lastR = r;
+      lastP = p;
+      lastTime = now;
+      _origPortClick(r, p);
+    };
+    onPortCellClick._iosWrapped = true;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    wrapPortCellDblTap();
+    setTimeout(wrapPortCellDblTap, 150);
+    setTimeout(wrapPortCellDblTap, 500);
+  });
+})();
+</script>
+
+<style id="ios-v23-settings-style">
+#modal-settings .modal-box {
+  padding-top: 22px !important;
+  padding-bottom: 22px !important;
+}
+</style>
+<script id="ios-v23-settings-script">
+(function() {
+  // 1. Жёстко включаем автопереход навсегда
+  try {
+    const raw = localStorage.getItem("poker_cfg");
+    const cfg = raw ? JSON.parse(raw) : {};
+    cfg.auto = true;
+    cfg.autoNext = true;
+    cfg.autoStep = true;
+    localStorage.setItem("poker_cfg", JSON.stringify(cfg));
+  } catch (e) {}
+
+  if (typeof getCfg === "function") {
+    const _origGetCfg = getCfg;
+    getCfg = function() {
+      const c = _origGetCfg();
+      c.auto = true;
+      c.autoNext = true;
+      c.autoStep = true;
+      return c;
+    };
+  }
+
+  // 2. Убираем 3 лишних тумблера и форматируем текст оставшегося тумблера строго по макету
+  function cleanSettingsModal() {
+    const box = document.querySelector("#modal-settings .modal-box");
+    if (!box) return;
+
+    const rows = Array.from(box.children).filter(el => el.querySelector && el.querySelector("input[type='checkbox'], .sw, .switch, .tgl"));
+    const candidates = rows.length ? rows : Array.from(box.querySelectorAll("div")).filter(d => d.parentElement === box);
+
+    candidates.forEach(row => {
+      const txt = (row.textContent || "").toUpperCase();
+      if (txt.includes("СВЕТЛАЯ") || txt.includes("ТЁМНАЯ") || txt.includes("РУЧНОЙ") || txt.includes("ПЕРЕХОД") || txt.includes("ЗВУК")) {
+        row.style.setProperty("display", "none", "important");
+      } else if (txt.includes("1-Й РУКИ") || txt.includes("СУММА")) {
+        row.style.setProperty("display", "flex", "important");
+        row.style.setProperty("margin", "14px 0", "important");
+        // Меняем порядок строк на "С 1-Й РУКИ / СУММА : ДА" и "С 1-Й РУКИ / СУММА : НЕТ"
+        const spans = row.querySelectorAll("span, div, label");
+        spans.forEach(s => {
+          if (s.children.length === 0) {
+            const t = s.textContent.trim().toUpperCase();
+            if (t.includes("ДА")) {
+              s.innerHTML = "С 1-Й РУКИ<br>СУММА : ДА";
+              s.style.setProperty("line-height", "1.2", "important");
+            } else if (t.includes("НЕТ")) {
+              s.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
+              s.style.setProperty("line-height", "1.2", "important");
+            }
+          }
+        });
+      }
+    });
+  }
+
+  const sObs = new MutationObserver(cleanSettingsModal);
+  window.addEventListener("DOMContentLoaded", () => {
+    cleanSettingsModal();
+    const ms = document.getElementById("modal-settings");
+    if (ms) sObs.observe(ms, { childList: true, subtree: true, attributes: true });
+    setTimeout(cleanSettingsModal, 100);
+    setTimeout(cleanSettingsModal, 400);
+  });
+})();
+</script>
+
+<style id="ios-v24-tgl-align">
+#modal-settings .set-row > span:first-child,
+#modal-settings .set-row > div:first-child {
+  text-align: right !important;
+  line-height: 1.25 !important;
+}
+#modal-settings .set-row > span:last-child,
+#modal-settings .set-row > div:last-child {
+  text-align: left !important;
+  line-height: 1.25 !important;
+}
+</style>
+
+<style id="ios-v25-lbl-exact">
+#lbl-sum-yes, #lbl-sum-no {
+  font-family: 'BookmanLocal', Georgia, serif !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.3px !important;
+}
+#lbl-sum-yes {
+  text-align: right !important;
+}
+#lbl-sum-no {
+  text-align: left !important;
+}
+</style>
+
+<style id="ios-v40-clean-fix">
+#port-grid {
   grid-template-columns: 48% repeat(4, 13%) !important;
 }
-html.ios-standalone #port-grid .lbl-cell.lbl-yel {
+#port-grid .lbl-cell.lbl-yel {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -2031,7 +2224,7 @@ html.ios-standalone #port-grid .lbl-cell.lbl-yel {
   width: 100% !important;
   max-width: 100% !important;
 }
-html.ios-standalone #port-grid .lbl-dice {
+#port-grid .lbl-dice {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
@@ -2039,14 +2232,56 @@ html.ios-standalone #port-grid .lbl-dice {
   flex-shrink: 0 !important;
   gap: 0px !important;
 }
-html.ios-standalone #port-grid .lbl-dice svg {
+#port-grid .lbl-dice svg {
   display: block !important;
   flex-shrink: 0 !important;
 }
+@media screen and (orientation: landscape) {
+  #splash {
+    position: fixed !important;
+    width: 100vh !important;
+    height: 100vw !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) rotate(-90deg) !important;
+  }
+  #root {
+    position: fixed !important;
+    width: calc(100vh - env(safe-area-inset-left, 59px) - 20px) !important;
+    height: 100vw !important;
+    top: 50% !important;
+    left: calc(50% + (env(safe-area-inset-left, 59px) + 20px) / 2) !important;
+    transform: translate(-50%, -50%) rotate(-90deg) !important;
+  }
+}
 </style>
-<script id="ios-v39-rotate-clean">
+
+<style id="ios-v40-browser-mode">
+/* В обычном браузере (не ярлык): ставим splash_port.png и убираем верхний отступ островка */
+html:not(.ios-standalone),
+html:not(.ios-standalone) body,
+html:not(.ios-standalone) #splash {
+  background: #0b0704 url("splash_port.png") center center / 100% 100% no-repeat !important;
+}
+html:not(.ios-standalone) #splash,
+html:not(.ios-standalone) #root,
+html:not(.ios-standalone) #rules-full-overlay {
+  top: 0px !important;
+  height: 100dvh !important;
+  bottom: 0px !important;
+}
+html:not(.ios-standalone) #splash-hint {
+  font-size: clamp(10.5px, 2.9vw, 14px) !important;
+  line-height: 1.15 !important;
+}
+
+/* В ярлыке (standalone): работает 100% оригинальный CSS эталона v40 без единого изменения! */
+</style>
+<script id="ios-v40-clean-rotate">
 (function() {
-  // Сбрасываем растянутые после поворота inline-размеры и возвращаем исходный масштаб стола
+  const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
+  if (isStandalone) document.documentElement.classList.add("ios-standalone");
+
   function resetAfterRotate() {
     if (window.innerHeight >= window.innerWidth) {
       window.scrollTo(0, 0);
@@ -2062,11 +2297,13 @@ html.ios-standalone #port-grid .lbl-dice svg {
       if (typeof adjustAllNames === "function") setTimeout(adjustAllNames, 150);
     }
   }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(resetAfterRotate, 80); });
+  window.addEventListener("pageshow", () => setTimeout(resetAfterRotate, 80));
   window.addEventListener("orientationchange", resetAfterRotate);
   window.addEventListener("resize", () => {
     if (window.innerHeight >= window.innerWidth) {
-      clearTimeout(window._v39R);
-      window._v39R = setTimeout(resetAfterRotate, 160);
+      clearTimeout(window._v40R);
+      window._v40R = setTimeout(resetAfterRotate, 160);
     }
   });
 })();
