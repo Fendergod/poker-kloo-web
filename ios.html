@@ -2257,7 +2257,9 @@ html, body {
 }
 </style>
 
-<style id="ios-v16-clean">
+
+
+<style id="ios-v19-master">
 #sp-fs, #sp-fs-btn { display: none !important; }
 #modal-settings .modal-box { padding-top: 22px !important; padding-bottom: 22px !important; }
 #lbl-sum-yes, #lbl-sum-no { font-family: 'BookmanLocal', Georgia, serif !important; font-size: 14px !important; font-weight: 900 !important; line-height: 1.25 !important; }
@@ -2270,13 +2272,24 @@ html:not(.ios-standalone) #rules-full-overlay {
   top: 0px !important;
   height: 100dvh !important;
 }
+
+@media screen and (orientation: landscape) {
+  #splash, #root {
+    position: fixed !important;
+    width: 100vh !important;
+    height: 100vw !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) rotate(-90deg) !important;
+    transform-origin: center center !important;
+  }
+}
 </style>
-<script id="ios-v16-js">
+<script id="ios-v19-js">
 (function() {
   const isStandalone = (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
   if (isStandalone) document.documentElement.classList.add("ios-standalone");
 
-  // Очищаем зависшие старые Service Worker в этом репозитории
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(()=>{});
   }
@@ -2312,23 +2325,21 @@ html:not(.ios-standalone) #rules-full-overlay {
     const n = document.getElementById("lbl-sum-no"); if (n) n.innerHTML = "С 1-Й РУКИ<br>СУММА : НЕТ";
   }
 
-  function enterGameNow() {
-    try { if (typeof stopMusic === "function") stopMusic(); } catch(e) {}
-    try { if (typeof splashVisible !== "undefined") splashVisible = false; } catch(e) {}
-    const sp = document.getElementById("splash");
-    if (sp) {
-      sp.style.setProperty("display", "none", "important");
-      sp.style.setProperty("z-index", "-1", "important");
-    }
+  function wakeScreen() {
+    window.scrollTo(0, 0);
     const rt = document.getElementById("root");
-    if (rt) rt.style.setProperty("display", "block", "important");
+    if (rt) { rt.style.display = "block"; rt.scrollLeft = 0; }
+    const sp = document.getElementById("splash");
+    if (sp && typeof splashVisible !== "undefined") {
+      sp.style.display = splashVisible ? "flex" : "none";
+    }
     if (typeof buildUI === "function") buildUI();
-    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
+    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 120); }
   }
 
-  if (typeof closeSplash === "function") {
-    closeSplash = enterGameNow;
-  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(wakeScreen, 80); });
+  window.addEventListener("pageshow", () => setTimeout(wakeScreen, 80));
+  window.addEventListener("orientationchange", () => { setTimeout(wakeScreen, 150); setTimeout(wakeScreen, 350); });
 
   window.addEventListener("DOMContentLoaded", () => {
     const img = document.getElementById("splash-img");
@@ -2337,44 +2348,27 @@ html:not(.ios-standalone) #rules-full-overlay {
     const ms = document.getElementById("modal-settings");
     if (ms) new MutationObserver(cleanSettings).observe(ms, { childList: true, subtree: true });
 
+    const muteBtn = document.getElementById("sp-mute");
+    if (muteBtn) muteBtn.onclick = (e) => { e.stopPropagation(); if (typeof toggleSplashMute === "function") toggleSplashMute(e); };
+
+    const gearBtn = document.getElementById("sp-gear");
+    if (gearBtn) gearBtn.onclick = (e) => { e.stopPropagation(); if (typeof openSettings === "function") openSettings(e); };
+
+    const ytBtn = document.getElementById("sp-yt");
+    if (ytBtn) ytBtn.onclick = (e) => { e.stopPropagation(); if (typeof openYouTube === "function") openYouTube(e); };
+
     const sp = document.getElementById("splash");
     if (sp) {
-      sp.addEventListener("click", (e) => {
-        if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
-        enterGameNow();
-      });
+      sp.onclick = (e) => {
+        if (e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
+        if (typeof closeSplash === "function") closeSplash();
+        setTimeout(wakeScreen, 60);
+      };
     }
+
+    wakeScreen();
   });
 })();
 </script>
-
-<script id="ios-v17-touch">
-(function() {
-  function doEnter(e) {
-    const sp = document.getElementById("splash");
-    if (!sp || sp.style.display === "none") return;
-    if (!sp.contains(e.target)) return;
-    if (e.target.closest(".sp-btn") || e.target.closest("#sp-mute") || e.target.closest("#sp-gear") || e.target.closest("#sp-yt")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    try { if (typeof stopMusic === "function") stopMusic(); } catch(err) {}
-    try { if (typeof splashVisible !== "undefined") splashVisible = false; } catch(err) {}
-    sp.style.setProperty("display", "none", "important");
-    const rt = document.getElementById("root");
-    if (rt) rt.style.setProperty("display", "block", "important");
-    if (typeof buildUI === "function") buildUI();
-    if (typeof fitStage === "function") { fitStage(); setTimeout(fitStage, 100); }
-  }
-  document.addEventListener("touchstart", doEnter, { capture: true, passive: false });
-  document.addEventListener("click", doEnter, true);
-})();
-</script>
-
-<style id="ios-v18-pointer">
-#splash { pointer-events: auto !important; z-index: 9999 !important; }
-#splash-img { pointer-events: none !important; }
-#sp-mute, #sp-gear, #sp-yt, #splash-hint, .sp-btn { pointer-events: auto !important; z-index: 10010 !important; }
-#modal-settings, #modal-slots, #modal-exit, #modal-rules, #modal-leader, [id^="modal-"] { z-index: 20000 !important; pointer-events: auto !important; }
-</style>
 </body>
 </html>
