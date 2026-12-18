@@ -5,9 +5,13 @@
 <style>html,body{margin:0;padding:0;background:#000;width:100%;height:100%;overflow:hidden;}</style>
 <script>
 (function(){
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {}); });
-    });
+  // Сохраняем регистрацию Service Worker: она нужна для автономной работы игры.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => r.update())
+      .catch(() => {});
   }
+
   var ua = navigator.userAgent || "";
   var isIPhone = /iPhone|iPod/i.test(ua);
   var isIPad = /iPad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
